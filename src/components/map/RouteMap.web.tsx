@@ -2,11 +2,11 @@ import { useState } from 'react';
 import { Text, View } from 'react-native';
 import type { RoutePoint } from '@/data/workouts';
 
-type Props = { points: RoutePoint[]; height?: number; live?: boolean };
+type Props = { points: RoutePoint[]; height?: number; live?: boolean; guide?: RoutePoint[] };
 
 // BROWSER ONLY. react-native-maps does not work on the web, so Expo uses this
 // file instead (".web.tsx") when the app runs in a browser. It draws the route as dots.
-// On the phone, RouteMap.tsx (the real map) is used.
+// On the phone, RouteMap.tsx (the real map) is used. The web preview does not draw the guide.
 export function RouteMap({ points, height = 220 }: Props) {
   const [width, setWidth] = useState(0);
   const lats = points.map((p) => p.latitude);

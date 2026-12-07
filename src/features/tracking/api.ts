@@ -1,24 +1,25 @@
-// MODEL for Live Tracking. Phase 1 SIMULATES the GPS: a point moves along a real route
-// at a steady speed, 6x faster than real time so it can be shown in a demo.
-// Phase 2 replaces pathAfter and liveStats with expo-location (real GPS) and the step sensor.
+// MODEL for Live Tracking: the real GPS (expo-location), the step sensor (expo-sensors)
+// and the rules that turn them into distance, steps and calories.
+import * as Location from 'expo-location';
+import { Pedometer } from 'expo-sensors';
 import { WORKOUTS, type RoutePoint, type WorkoutType } from '@/data/workouts';
 
-export const SPEED_UP = 6; // 1 real second = 6 workout seconds
-
-// Average speed (km/h), MET value and steps per km for each workout type
-const SPEED_KMH = { running: 10, walking: 5, cycling: 20 };
+// MET value and steps per km for each workout type
 const MET = { running: 9.8, walking: 3.5, cycling: 7.5 };
 const STEPS_PER_KM = { running: 1200, walking: 1330, cycling: 0 };
 
-// A route to follow: the chosen one, or the usual route for this type
-export function routeFor(type: WorkoutType, routeId?: string): RoutePoint[] {
+// GPS points less accurate than this (in metres) are ignored, so the line does not jump around
+const MAX_ACCURACY_M = 30;
+
+// The route chosen in Workout Setup, drawn as a guide to follow (empty if none was chosen)
+// Phase 2 (Step 5): Setup reads the routes from the suggested_routes table, and this changes with it
+export function guideFor(routeId?: string): RoutePoint[] {
   const chosen = WORKOUTS.find((w) => w.id === routeId);
-  const usual = WORKOUTS.find((w) => w.type === type);
-  return chosen ? chosen.route : usual ? usual.route : [];
+  return chosen ? chosen.route : [];
 }
 
 // Distance between two points in km (haversine formula)
-function kmBetween(a: RoutePoint, b: RoutePoint) {
+export function kmBetween(a: RoutePoint, b: RoutePoint) {
   const rad = Math.PI / 180;
   const dLat = (b.latitude - a.latitude) * rad;
   const dLng = (b.longitude - a.longitude) * rad;
@@ -26,40 +27,48 @@ function kmBetween(a: RoutePoint, b: RoutePoint) {
   return 2 * 6371 * Math.asin(Math.sqrt(h));
 }
 
-// The part of the route covered after `km` (loops back to the start after each lap)
-export function pathAfter(route: RoutePoint[], km: number): RoutePoint[] {
-  if (route.length < 2) return route;
-  let lapKm = 0;
-  for (let i = 1; i < route.length; i++) lapKm += kmBetween(route[i - 1], route[i]);
-  let left = km % lapKm;
-
-  const path = [route[0]];
-  for (let i = 1; i < route.length; i++) {
-    const piece = kmBetween(route[i - 1], route[i]);
-    if (left >= piece) {
-      path.push(route[i]);
-      left = left - piece;
-    } else {
-      const t = left / piece; // how far along this piece
-      path.push({
-        latitude: route[i - 1].latitude + (route[i].latitude - route[i - 1].latitude) * t,
-        longitude: route[i - 1].longitude + (route[i].longitude - route[i - 1].longitude) * t,
-      });
-      break;
-    }
-  }
-  return path;
+// Calories = MET x body weight (kg) x hours
+export function caloriesFor(type: WorkoutType, elapsedSec: number, weightKg: number) {
+  return Math.round(MET[type] * weightKg * (elapsedSec / 3600));
 }
 
-// Live numbers for a workout of this type and length
-export function liveStats(type: WorkoutType, elapsedSec: number, weightKg: number) {
-  const hours = elapsedSec / 3600;
-  const distanceKm = SPEED_KMH[type] * hours;
-  return {
-    distanceKm,
-    speedKmh: elapsedSec > 0 ? SPEED_KMH[type] : 0,
-    steps: Math.round(distanceKm * STEPS_PER_KM[type]),
-    // Calories = MET x body weight (kg) x hours
-    calories: Math.round(MET[type] * weightKg * hours),
-  };
+// Steps worked out from the distance, for phones without a step sensor
+export function estimateSteps(type: WorkoutType, distanceKm: number) {
+  return Math.round(distanceKm * STEPS_PER_KM[type]);
+}
+
+// GPS speed is in metres per second (or null): turn it into km/h
+export function speedKmh(metresPerSecond: number | null) {
+  if (metresPerSecond === null || metresPerSecond < 0) return 0;
+  return metresPerSecond * 3.6;
+}
+
+// Start the GPS. onPoint runs with every new, accurate point.
+// Returns the subscription: call .remove() to stop the GPS.
+export async function startGps(
+  onPoint: (point: RoutePoint, speedMs: number | null) => void,
+  onError: (message: string) => void,
+) {
+  return Location.watchPositionAsync(
+    { accuracy: Location.Accuracy.BestForNavigation, timeInterval: 1000, distanceInterval: 5 },
+    (location) => {
+      const accuracy = location.coords.accuracy;
+      if (accuracy !== null && accuracy > MAX_ACCURACY_M) return;
+      onPoint(
+        { latitude: location.coords.latitude, longitude: location.coords.longitude, timestamp: location.timestamp },
+        location.coords.speed,
+      );
+    },
+    (reason) => onError(reason),
+  );
+}
+
+// Start the step sensor. onSteps gets the steps counted since it started.
+// Returns the subscription, or null if this phone has no step sensor or the user said no.
+export async function startSteps(onSteps: (steps: number) => void) {
+  const available = await Pedometer.isAvailableAsync();
+  if (!available) return null;
+  const permission = await Pedometer.requestPermissionsAsync();
+  if (!permission.granted) return null;
+  return Pedometer.watchStepCount((result) => onSteps(result.steps));
 }

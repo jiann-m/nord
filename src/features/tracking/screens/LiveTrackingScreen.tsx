@@ -3,7 +3,9 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import type { RootScreenProps } from '@/app/navigation/types';
 import { RouteMap } from '@/components/map/RouteMap';
 import { AppButton } from '@/components/ui/AppButton';
+import { LoadingState } from '@/components/ui/States';
 import { LiveStat } from '../components/LiveStat';
+import { LocationPermission } from '../components/LocationPermission';
 import { StopConfirm } from '../components/StopConfirm';
 import { useLiveTrackingViewModel } from '../hooks/useLiveTrackingViewModel';
 
@@ -12,6 +14,30 @@ export function LiveTrackingScreen({ navigation, route }: RootScreenProps<'LiveT
   // replace: Back from the summary must not return to a finished workout
   const vm = useLiveTrackingViewModel(route.params.type, route.params.routeId, () => navigation.replace('WorkoutSummary'));
 
+  // 1. Still asking the phone about the permission
+  if (vm.access === 'checking') {
+    return (
+      <SafeAreaView className="flex-1 justify-center bg-page">
+        <LoadingState label="Checking location permission…" />
+      </SafeAreaView>
+    );
+  }
+
+  // 2. Not allowed yet, or refused for good
+  if (vm.access !== 'allowed') {
+    return (
+      <SafeAreaView className="flex-1 justify-center bg-page p-5">
+        <LocationPermission
+          canAsk={vm.access === 'ask'}
+          onAllow={vm.allowLocation}
+          onOpenSettings={vm.openSettings}
+          onBack={() => navigation.goBack()}
+        />
+      </SafeAreaView>
+    );
+  }
+
+  // 3. Allowed: record the workout
   return (
     <SafeAreaView className="flex-1 bg-page">
       <ScrollView contentContainerClassName="gap-4 p-5 pb-10">
@@ -23,11 +49,11 @@ export function LiveTrackingScreen({ navigation, route }: RootScreenProps<'LiveT
           </View>
         </View>
 
-        <RouteMap points={vm.path} height={280} live />
+        <RouteMap points={vm.path} guide={vm.guide} height={280} live />
 
         <View className="items-center">
           <Text className="text-6xl font-bold text-ink" accessibilityLabel={`Time ${vm.time}`}>{vm.time}</Text>
-          <Text className="text-muted">Simulated GPS · 6× speed</Text>
+          <Text className={vm.hasError ? 'text-danger' : 'text-muted'}>{vm.status}</Text>
         </View>
 
         <View className="flex-row flex-wrap justify-between gap-y-3">
