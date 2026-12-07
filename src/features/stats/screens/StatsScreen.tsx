@@ -1,7 +1,7 @@
 import { ScrollView, Text, View } from 'react-native';
 import { Card } from '@/components/ui/Card';
 import { ProgressBar } from '@/components/ui/ProgressBar';
-import { EmptyState } from '@/components/ui/States';
+import { EmptyState, ErrorState, LoadingState } from '@/components/ui/States';
 import { BarChart } from '../components/BarChart';
 import { PeriodPicker } from '../components/PeriodPicker';
 import { StatTile } from '../components/StatTile';
@@ -11,8 +11,17 @@ import { useStatsViewModel } from '../hooks/useStatsViewModel';
 export function StatsScreen() {
   const vm = useStatsViewModel();
 
+  if (vm.loading) {
+    return (
+      <View className="flex-1 bg-page p-5">
+        <LoadingState label="Loading your stats…" />
+      </View>
+    );
+  }
+
   return (
     <ScrollView className="flex-1 bg-page" contentContainerClassName="gap-4 p-5 pb-10">
+      {vm.error ? <ErrorState message={vm.error} onRetry={vm.retry} /> : null}
       <PeriodPicker value={vm.period} onChange={vm.setPeriod} />
 
       {vm.isEmpty ? (
