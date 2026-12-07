@@ -4,12 +4,17 @@ import { AppButton } from '@/components/ui/AppButton';
 import { Card } from '@/components/ui/Card';
 import { ProgressBar } from '@/components/ui/ProgressBar';
 
-type Props = { challenge: Challenge; onToggle: () => void };
+type Props = { challenge: Challenge; busy: boolean; onToggle: () => void };
 
-// One challenge: who it is for, the goal, the progress and Join / Leave
-export function ChallengeCard({ challenge, onToggle }: Props) {
+// One challenge: who it is for, the goal, the progress, my friends in it and Join / Leave
+export function ChallengeCard({ challenge, busy, onToggle }: Props) {
   const who = challenge.kind === 'team' ? `Team · ${challenge.members} members` : 'Solo';
-  const caption = `${challenge.progressKm} of ${challenge.targetKm} km · ${challenge.daysLeft} days left`;
+  const ended = challenge.daysLeft <= 0;
+  const timeText = ended ? 'Ended' : `${challenge.daysLeft} ${challenge.daysLeft === 1 ? 'day' : 'days'} left`;
+  const caption = `${challenge.progressKm} of ${challenge.targetKm} km · ${timeText}`;
+
+  let buttonLabel = challenge.joined ? 'Leave challenge' : 'Join challenge';
+  if (busy) buttonLabel = 'Please wait…';
 
   return (
     <Card title={challenge.title}>
@@ -20,12 +25,18 @@ export function ChallengeCard({ challenge, onToggle }: Props) {
         ) : null}
       </View>
       <Text className="text-body">{challenge.description}</Text>
+      {challenge.friendsJoined.length > 0 ? (
+        <Text className="text-muted">With {challenge.friendsJoined.join(', ')}</Text>
+      ) : null}
       <ProgressBar label="Progress" value={challenge.progressKm / challenge.targetKm} caption={caption} />
-      <AppButton
-        label={challenge.joined ? 'Leave challenge' : 'Join challenge'}
-        variant={challenge.joined ? 'ghost' : 'primary'}
-        onPress={onToggle}
-      />
+      {ended && !challenge.joined ? null : (
+        <AppButton
+          label={buttonLabel}
+          variant={challenge.joined ? 'ghost' : 'primary'}
+          onPress={onToggle}
+          disabled={busy}
+        />
+      )}
     </Card>
   );
 }

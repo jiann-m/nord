@@ -34,10 +34,13 @@ export function ChallengesScreen() {
         <View className="gap-3">
           <FilterPicker value={vm.filter} onChange={vm.setFilter} />
           <Text className="text-muted">{vm.joinedText}</Text>
+          {vm.actionError ? <Text className="text-danger">{vm.actionError}</Text> : null}
         </View>
       }
       ListEmptyComponent={<EmptyState title={vm.emptyTitle} message="Pick a challenge from All to get started." />}
-      renderItem={({ item }) => <ChallengeCard challenge={item} onToggle={() => vm.toggleJoin(item.id)} />}
+      renderItem={({ item }) => (
+        <ChallengeCard challenge={item} busy={vm.busyId === item.id} onToggle={() => vm.toggleJoin(item.id)} />
+      )}
     />
   );
 }
