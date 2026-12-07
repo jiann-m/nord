@@ -77,7 +77,8 @@ export function WorkoutSummaryScreen({ navigation }: RootScreenProps<'WorkoutSum
           <Text className="self-end text-xs text-muted">{vm.noteCount}</Text>
         </Card>
 
-        <AppButton label="Save workout" onPress={vm.save} />
+        {vm.saveError ? <Text className="text-danger">{vm.saveError}</Text> : null}
+        <AppButton label={vm.saving ? 'Saving…' : 'Save workout'} onPress={vm.save} disabled={vm.saving} />
         <AppButton label={vm.confirmingDiscard ? 'Tap again to discard' : 'Discard'} variant="danger" onPress={vm.discard} />
       </ScrollView>
     </KeyboardAvoidingView>
