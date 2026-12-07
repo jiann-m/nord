@@ -12,7 +12,7 @@ export function ProfileScreen({ navigation }: TabScreenProps<'Profile'>) {
 
   // Sign out: clear the history so Back cannot return into the app
   function signOut() {
-    navigation.getParent()?.reset({ index: 0, routes: [{ name: 'SignIn' }] });
+    vm.signOutNow(() => navigation.getParent()?.reset({ index: 0, routes: [{ name: 'SignIn' }] }));
   }
 
   return (
@@ -41,7 +41,7 @@ export function ProfileScreen({ navigation }: TabScreenProps<'Profile'>) {
           <UnitsPicker value={vm.profile.units} onChange={vm.changeUnits} />
         </Card>
 
-        <AppButton label="Sign out" variant="danger" onPress={signOut} />
+        <AppButton label={vm.signingOut ? 'Signing out…' : 'Sign out'} variant="danger" onPress={signOut} disabled={vm.signingOut} />
       </ScrollView>
     </KeyboardAvoidingView>
   );

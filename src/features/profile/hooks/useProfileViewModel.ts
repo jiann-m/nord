@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useProfile } from '@/context/profile';
 import type { Units } from '@/data/profile';
-import { bmi, validateNumber } from '../api';
+import { bmi, signOut, validateNumber } from '../api';
 
 // VIEW-MODEL: the body-details form, its checks, the units choice and the save action.
 export function useProfileViewModel() {
@@ -11,6 +11,7 @@ export function useProfileViewModel() {
   const [height, setHeight] = useState(String(profile.heightCm));
   const [errors, setErrors] = useState({ age: '', weight: '', height: '' });
   const [saved, setSaved] = useState(false);
+  const [signingOut, setSigningOut] = useState(false);
 
   // Typing again hides "Saved ✓" (the form has unsaved changes)
   function changeAge(text: string) {
@@ -43,11 +44,23 @@ export function useProfileViewModel() {
     updateProfile({ units });
   }
 
+  // Sign out, then let the screen go back to Sign in
+  async function signOutNow(onDone: () => void) {
+    setSigningOut(true);
+    try {
+      await signOut();
+      onDone();
+    } catch (error) {
+      console.warn('Could not sign out', error);
+      setSigningOut(false);
+    }
+  }
+
   // Shown under the form, from the saved values
   const bodyMassIndex = bmi(profile.weightKg, profile.heightCm).toFixed(1);
 
   return {
-    profile, age, weight, height, errors, saved, bodyMassIndex,
-    changeAge, changeWeight, changeHeight, save, changeUnits,
+    profile, age, weight, height, errors, saved, bodyMassIndex, signingOut,
+    changeAge, changeWeight, changeHeight, save, changeUnits, signOutNow,
   };
 }

@@ -1,5 +1,6 @@
-// MODEL for the profile: the rules for the body details.
-// Phase 2 saves the profile to AsyncStorage / Firestore from here.
+// MODEL for the profile: the rules for the body details, and signing out.
+// Phase 2 (Step 7) saves the body details to Supabase from here.
+import { supabase } from '@/lib/supabase';
 
 // Checks one number field, e.g. validateNumber('70', 'Weight', 30, 250)
 export function validateNumber(text: string, label: string, min: number, max: number) {
@@ -13,4 +14,10 @@ export function validateNumber(text: string, label: string, min: number, max: nu
 export function bmi(weightKg: number, heightCm: number) {
   const heightM = heightCm / 100;
   return weightKg / (heightM * heightM);
+}
+
+// Sign out: Supabase deletes the saved session from the phone (Lab 06)
+export async function signOut() {
+  const { error } = await supabase.auth.signOut();
+  if (error) throw new Error(error.message);
 }

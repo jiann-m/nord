@@ -1,17 +1,37 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { TextInputInstance } from 'react-native';
-import { signIn, validateEmail, validatePassword } from '../api';
+import { useProfile } from '@/context/profile';
+import { hasSession, signIn, validateEmail, validatePassword } from '../api';
 
 // VIEW-MODEL: the form state, validation and the sign-in action.
 export function useSignInViewModel(onSuccess: () => void) {
+  const { updateProfile } = useProfile();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [visible, setVisible] = useState(false);
   const [emailError, setEmailError] = useState('');
   const [passwordError, setPasswordError] = useState('');
   const [loading, setLoading] = useState(false);
+  const [checking, setChecking] = useState(true);
   const emailRef = useRef<TextInputInstance>(null);
   const passwordRef = useRef<TextInputInstance>(null);
+
+  // When the app opens: if the user signed in before, skip this screen (Lab 06: the saved session)
+  useEffect(() => {
+    async function check() {
+      try {
+        const signedIn = await hasSession();
+        if (signedIn) {
+          onSuccess();
+          return;
+        }
+      } catch (error) {
+        console.warn('Could not read the saved session', error);
+      }
+      setChecking(false);
+    }
+    check();
+  }, []);
 
   async function submit() {
     const emailMessage = validateEmail(email);
@@ -31,10 +51,12 @@ export function useSignInViewModel(onSuccess: () => void) {
 
     setLoading(true);
     try {
-      await signIn(email, password);
+      const user = await signIn(email, password);
+      updateProfile({ name: user.name, email: user.email });
       onSuccess();
-    } catch {
-      setPasswordError('Could not sign in. Try again.');
+    } catch (error) {
+      // Supabase's own message, e.g. "Invalid login credentials" (Lab 06)
+      setPasswordError(error instanceof Error ? error.message : 'Could not sign in. Try again.');
     } finally {
       setLoading(false);
     }
@@ -42,6 +64,6 @@ export function useSignInViewModel(onSuccess: () => void) {
 
   return {
     email, setEmail, password, setPassword, visible, setVisible,
-    emailError, passwordError, loading, emailRef, passwordRef, submit,
+    emailError, passwordError, loading, checking, emailRef, passwordRef, submit,
   };
 }
