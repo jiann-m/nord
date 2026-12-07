@@ -1,5 +1,5 @@
 // MODEL for Goals: the allowed ranges and the progress calculations.
-// Phase 2 saves the goals to AsyncStorage / Firestore from here.
+// The goals themselves are loaded and saved by context/profile.tsx (the goals table).
 import type { Workout } from '@/data/workouts';
 
 export const STEPS_LIMITS = { min: 2000, max: 30000, step: 500 };

@@ -1,4 +1,4 @@
-import { ScrollView } from 'react-native';
+import { ScrollView, Text } from 'react-native';
 import { AppButton } from '@/components/ui/AppButton';
 import { Card } from '@/components/ui/Card';
 import { ProgressBar } from '@/components/ui/ProgressBar';
@@ -40,7 +40,8 @@ export function GoalsScreen() {
         <ProgressBar label="Distance this week" value={vm.distanceProgress} caption={vm.distanceCaption} />
       </Card>
 
-      <AppButton label={vm.saved ? 'Saved ✓' : 'Save goals'} onPress={vm.save} disabled={!vm.canSave} />
+      {vm.saveError ? <Text className="text-danger">{vm.saveError}</Text> : null}
+      <AppButton label={vm.saveLabel} onPress={vm.save} disabled={!vm.canSave} />
     </ScrollView>
   );
 }

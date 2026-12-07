@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useState, type PropsWithChildren } from 'react';
 import { START_GOALS, START_PROFILE, type Goals, type Profile } from '@/data/profile';
+import { fetchMyGoals, saveMyGoals } from '@/services/goals';
 import { fetchMyProfile, saveMyProfile } from '@/services/profiles';
 import { loadGoals, loadProfile, saveGoals, saveProfile } from '@/services/storage';
 import { watchUser } from '@/services/workouts';
@@ -7,9 +8,9 @@ import { watchUser } from '@/services/workouts';
 type ProfileValue = {
   profile: Profile;
   goals: Goals;
-  // Saves on the phone and in Supabase; resolves to false if Supabase could not be reached
+  // Both save on the phone and in Supabase; they resolve to false if Supabase could not be reached
   updateProfile: (changes: Partial<Profile>) => Promise<boolean>;
-  updateGoals: (goals: Goals) => void;
+  updateGoals: (goals: Goals) => Promise<boolean>;
 };
 
 const ProfileContext = createContext<ProfileValue | null>(null);
@@ -26,31 +27,21 @@ export function ProfileProvider({ children }: PropsWithChildren) {
     return stopWatching;
   }, []);
 
-  // Read the saved goals once, when the app opens (Lab 06). Step 9 moves the goals to Supabase.
-  useEffect(() => {
-    async function load() {
-      try {
-        const savedGoals = await loadGoals();
-        if (savedGoals) setGoals(savedGoals);
-      } catch (error) {
-        console.warn('Could not load the goals', error);
-      }
-    }
-    load();
-  }, []);
-
-  // When the user changes: load their profile, or go back to the defaults after sign out
+  // When the user changes: load their profile and goals, or go back to the defaults after sign out
   useEffect(() => {
     if (userId) {
-      loadForUser(userId);
+      loadProfileFor(userId);
+      loadGoalsFor(userId);
     } else {
       setProfile(START_PROFILE);
-      keepOnPhone(START_PROFILE);
+      keepProfileOnPhone(START_PROFILE);
+      setGoals(START_GOALS);
+      keepGoalsOnPhone(START_GOALS);
     }
   }, [userId]);
 
-  // Keep a copy on the phone, for when there is no internet
-  async function keepOnPhone(next: Profile) {
+  // Keep copies on the phone, for when there is no internet
+  async function keepProfileOnPhone(next: Profile) {
     try {
       await saveProfile(next);
     } catch (error) {
@@ -58,13 +49,21 @@ export function ProfileProvider({ children }: PropsWithChildren) {
     }
   }
 
+  async function keepGoalsOnPhone(next: Goals) {
+    try {
+      await saveGoals(next);
+    } catch (error) {
+      console.warn('Could not keep the goals on the phone', error);
+    }
+  }
+
   // Supabase first; without internet, the copy on the phone
-  async function loadForUser(id: string) {
+  async function loadProfileFor(id: string) {
     try {
       const mine = await fetchMyProfile(id);
       if (mine) {
         setProfile(mine);
-        keepOnPhone(mine);
+        keepProfileOnPhone(mine);
       }
     } catch (error) {
       console.warn('Could not load the profile', error);
@@ -77,10 +76,28 @@ export function ProfileProvider({ children }: PropsWithChildren) {
     }
   }
 
+  // The same for the goals. No row yet means this user has not saved goals: use the defaults.
+  async function loadGoalsFor(id: string) {
+    try {
+      const mine = await fetchMyGoals(id);
+      const next = mine ? mine : START_GOALS;
+      setGoals(next);
+      keepGoalsOnPhone(next);
+    } catch (error) {
+      console.warn('Could not load the goals', error);
+      try {
+        const saved = await loadGoals();
+        if (saved) setGoals(saved);
+      } catch (storageError) {
+        console.warn('Could not read the goals on the phone', storageError);
+      }
+    }
+  }
+
   async function updateProfile(changes: Partial<Profile>) {
     const next = { ...profile, ...changes };
     setProfile(next);
-    keepOnPhone(next);
+    keepProfileOnPhone(next);
     if (!userId) return false;
     try {
       await saveMyProfile(userId, next);
@@ -93,10 +110,14 @@ export function ProfileProvider({ children }: PropsWithChildren) {
 
   async function updateGoals(next: Goals) {
     setGoals(next);
+    keepGoalsOnPhone(next);
+    if (!userId) return false;
     try {
-      await saveGoals(next);
+      await saveMyGoals(userId, next);
+      return true;
     } catch (error) {
       console.warn('Could not save the goals', error);
+      return false;
     }
   }
 
