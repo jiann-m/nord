@@ -2,6 +2,7 @@ import { Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, Vie
 import type { RootScreenProps } from '@/app/navigation/types';
 import { AppButton } from '@/components/ui/AppButton';
 import { AppInput } from '@/components/ui/AppInput';
+import { LoadingState } from '@/components/ui/States';
 import { ScreenTitle } from '@/components/ui/ScreenTitle';
 import { ThemeToggle } from '@/components/ui/ThemeToggle';
 import { useTheme } from '@/context/theme';
@@ -12,6 +13,15 @@ export function SignInScreen({ navigation }: RootScreenProps<'SignIn'>) {
   // replace: Back must not return to the sign-in screen
   const vm = useSignInViewModel(() => navigation.replace('Main', { screen: 'Home' }));
   const { mode } = useTheme();
+
+  // While the saved session is being checked, show a spinner instead of the form
+  if (vm.checking) {
+    return (
+      <View className="flex-1 justify-center bg-page">
+        <LoadingState label="Opening Nord…" />
+      </View>
+    );
+  }
 
   return (
     <KeyboardAvoidingView className="flex-1 bg-page" behavior={Platform.OS === 'ios' ? 'padding' : undefined}>

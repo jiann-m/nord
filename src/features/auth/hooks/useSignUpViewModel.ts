@@ -36,8 +36,10 @@ export function useSignUpViewModel(onSuccess: () => void) {
       const user = await signUp(name, email, password);
       updateProfile({ name: user.name, email: user.email });
       onSuccess();
-    } catch {
-      setErrors({ ...next, email: 'Could not create the account. Try again.' });
+    } catch (error) {
+      // Supabase's own message, e.g. "User already registered" (Lab 06)
+      const message = error instanceof Error ? error.message : 'Could not create the account. Try again.';
+      setErrors({ ...next, email: message });
     } finally {
       setLoading(false);
     }
