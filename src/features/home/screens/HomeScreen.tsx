@@ -5,7 +5,7 @@ import { AppButton } from '@/components/ui/AppButton';
 import { Card } from '@/components/ui/Card';
 import { ProgressBar } from '@/components/ui/ProgressBar';
 import { ScreenTitle } from '@/components/ui/ScreenTitle';
-import { EmptyState } from '@/components/ui/States';
+import { EmptyState, LoadingState } from '@/components/ui/States';
 import { useTheme } from '@/context/theme';
 import { ShortcutTile } from '../components/ShortcutTile';
 import { WeatherCard } from '../components/WeatherCard';
@@ -64,6 +64,8 @@ export function HomeScreen({ navigation }: TabScreenProps<'Home'>) {
             <Text className="text-body">{vm.lastWorkout.numbers}</Text>
           </Card>
         </Pressable>
+      ) : vm.workoutsLoading ? (
+        <LoadingState label="Loading your workouts…" />
       ) : (
         <EmptyState title="No workouts yet" message="Tap Start a workout to record your first one." />
       )}
