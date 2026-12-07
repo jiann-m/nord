@@ -19,22 +19,13 @@ export async function hasSession() {
   return data.session !== null;
 }
 
-// Sign in, then read the user's name from the profiles table
+// Sign in. The profile is then loaded by context/profile.tsx.
 export async function signIn(email: string, password: string) {
-  const { data, error } = await supabase.auth.signInWithPassword({
+  const { error } = await supabase.auth.signInWithPassword({
     email: email.trim().toLowerCase(),
     password,
   });
   if (error) throw new Error(error.message);
-
-  const { data: profile, error: profileError } = await supabase
-    .from('profiles')
-    .select('name')
-    .eq('id', data.user.id)
-    .single();
-  if (profileError) throw new Error(profileError.message);
-
-  return { name: profile.name as string, email: data.user.email ?? '' };
 }
 
 // Create the account, then add the user's row to the profiles table.

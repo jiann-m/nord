@@ -1,9 +1,9 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useProfile } from '@/context/profile';
 import type { Units } from '@/data/profile';
 import { bmi, signOut, validateNumber } from '../api';
 
-// VIEW-MODEL: the body-details form, its checks, the units choice and the save action.
+// VIEW-MODEL: the body-details form, its checks, the units choice, the save action and sign out.
 export function useProfileViewModel() {
   const { profile, updateProfile } = useProfile();
   const [age, setAge] = useState(String(profile.ageYears));
@@ -11,7 +11,16 @@ export function useProfileViewModel() {
   const [height, setHeight] = useState(String(profile.heightCm));
   const [errors, setErrors] = useState({ age: '', weight: '', height: '' });
   const [saved, setSaved] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState('');
   const [signingOut, setSigningOut] = useState(false);
+
+  // When the profile arrives from Supabase, show its numbers in the form
+  useEffect(() => {
+    setAge(String(profile.ageYears));
+    setWeight(String(profile.weightKg));
+    setHeight(String(profile.heightCm));
+  }, [profile.ageYears, profile.weightKg, profile.heightCm]);
 
   // Typing again hides "Saved ✓" (the form has unsaved changes)
   function changeAge(text: string) {
@@ -27,7 +36,7 @@ export function useProfileViewModel() {
     setSaved(false);
   }
 
-  function save() {
+  async function save() {
     const next = {
       age: validateNumber(age, 'Age', 13, 100),
       weight: validateNumber(weight, 'Weight', 30, 250),
@@ -36,12 +45,17 @@ export function useProfileViewModel() {
     setErrors(next);
     if (next.age || next.weight || next.height) return;
 
-    updateProfile({ ageYears: Number(age), weightKg: Number(weight), heightCm: Number(height) });
-    setSaved(true);
+    setSaving(true);
+    setSaveError('');
+    const ok = await updateProfile({ ageYears: Number(age), weightKg: Number(weight), heightCm: Number(height) });
+    setSaving(false);
+    if (ok) setSaved(true);
+    else setSaveError('Saved on this phone only. Check your internet and save again.');
   }
 
-  function changeUnits(units: Units) {
-    updateProfile({ units });
+  async function changeUnits(units: Units) {
+    const ok = await updateProfile({ units });
+    setSaveError(ok ? '' : 'Saved on this phone only. Check your internet and try again.');
   }
 
   // Sign out, then let the screen go back to Sign in
@@ -60,7 +74,7 @@ export function useProfileViewModel() {
   const bodyMassIndex = bmi(profile.weightKg, profile.heightCm).toFixed(1);
 
   return {
-    profile, age, weight, height, errors, saved, bodyMassIndex, signingOut,
+    profile, age, weight, height, errors, saved, saving, saveError, bodyMassIndex, signingOut,
     changeAge, changeWeight, changeHeight, save, changeUnits, signOutNow,
   };
 }

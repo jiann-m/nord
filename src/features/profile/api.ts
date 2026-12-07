@@ -1,5 +1,5 @@
 // MODEL for the profile: the rules for the body details, and signing out.
-// Phase 2 (Step 7) saves the body details to Supabase from here.
+// The profile itself is loaded and saved by context/profile.tsx (the profiles table).
 import { supabase } from '@/lib/supabase';
 
 // Checks one number field, e.g. validateNumber('70', 'Weight', 30, 250)

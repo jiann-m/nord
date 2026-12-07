@@ -34,8 +34,10 @@ export function ProfileScreen({ navigation }: TabScreenProps<'Profile'>) {
           <AppInput label="Weight (kg)" keyboardType="decimal-pad" value={vm.weight} onChangeText={vm.changeWeight} error={vm.errors.weight} />
           <AppInput label="Height (cm)" keyboardType="number-pad" value={vm.height} onChangeText={vm.changeHeight} error={vm.errors.height} />
           <Text className="text-muted">BMI {vm.bodyMassIndex}</Text>
-          <AppButton label={vm.saved ? 'Saved ✓' : 'Save details'} onPress={vm.save} />
+          <AppButton label={vm.saving ? 'Saving…' : vm.saved ? 'Saved ✓' : 'Save details'} onPress={vm.save} disabled={vm.saving} />
         </Card>
+
+        {vm.saveError ? <Text className="text-danger">{vm.saveError}</Text> : null}
 
         <Card title="Units">
           <UnitsPicker value={vm.profile.units} onChange={vm.changeUnits} />

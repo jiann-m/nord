@@ -6,7 +6,7 @@ import { getStats, type Period } from '../api';
 
 // VIEW-MODEL: the chosen period and the numbers the screen shows, already formatted.
 export function useStatsViewModel() {
-  const { workouts } = useWorkouts();
+  const { workouts, loading, error, reload } = useWorkouts();
   const { profile } = useProfile();
   const [period, setPeriod] = useState<Period>('week');
 
@@ -35,6 +35,8 @@ export function useStatsViewModel() {
   }));
 
   return {
+    // The full-screen spinner only while the first list is loading
+    loading: loading && workouts.length === 0, error, retry: reload,
     period, setPeriod, emptyTitle, isEmpty: stats.now.count === 0,
     tiles, changeText, bars: stats.bars, typeRows, units: profile.units,
   };
