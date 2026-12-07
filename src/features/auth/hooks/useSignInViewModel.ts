@@ -1,11 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import type { TextInputInstance } from 'react-native';
-import { useProfile } from '@/context/profile';
 import { hasSession, signIn, validateEmail, validatePassword } from '../api';
 
 // VIEW-MODEL: the form state, validation and the sign-in action.
 export function useSignInViewModel(onSuccess: () => void) {
-  const { updateProfile } = useProfile();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [visible, setVisible] = useState(false);
@@ -51,8 +49,8 @@ export function useSignInViewModel(onSuccess: () => void) {
 
     setLoading(true);
     try {
-      const user = await signIn(email, password);
-      updateProfile({ name: user.name, email: user.email });
+      // The profile is loaded from Supabase by context/profile.tsx when the user signs in
+      await signIn(email, password);
       onSuccess();
     } catch (error) {
       // Supabase's own message, e.g. "Invalid login credentials" (Lab 06)

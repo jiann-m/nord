@@ -14,11 +14,12 @@ export type Goals = {
   weeklyDistanceKm: number;
 };
 
+// Before the profile is loaded (and after sign out): the same defaults as the profiles table
 export const START_PROFILE: Profile = {
-  name: 'Nour Hassan',
-  email: 'nour@example.com',
-  ageYears: 21,
-  weightKg: 64,
+  name: '',
+  email: '',
+  ageYears: 20,
+  weightKg: 70,
   heightCm: 170,
   units: 'metric',
 };
