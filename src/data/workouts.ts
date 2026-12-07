@@ -1,6 +1,6 @@
 export type WorkoutType = 'running' | 'walking' | 'cycling';
 
-export type RoutePoint = { latitude: number; longitude: number };
+export type RoutePoint = { latitude: number; longitude: number; timestamp?: number };
 
 export type Weather = { tempC: number; condition: 'sunny' | 'cloudy' | 'windy' | 'rainy' };
 
