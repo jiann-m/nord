@@ -2,7 +2,8 @@
 // and the rules that turn them into distance, steps and calories.
 import * as Location from 'expo-location';
 import { Pedometer } from 'expo-sensors';
-import { WORKOUTS, type RoutePoint, type WorkoutType } from '@/data/workouts';
+import type { RoutePoint, WorkoutType } from '@/data/workouts';
+import { fetchRoutePoints } from '@/services/routes';
 
 // MET value and steps per km for each workout type
 const MET = { running: 9.8, walking: 3.5, cycling: 7.5 };
@@ -12,10 +13,9 @@ const STEPS_PER_KM = { running: 1200, walking: 1330, cycling: 0 };
 const MAX_ACCURACY_M = 30;
 
 // The route chosen in Workout Setup, drawn as a guide to follow (empty if none was chosen)
-// Phase 2 (Step 5): Setup reads the routes from the suggested_routes table, and this changes with it
-export function guideFor(routeId?: string): RoutePoint[] {
-  const chosen = WORKOUTS.find((w) => w.id === routeId);
-  return chosen ? chosen.route : [];
+export async function guideFor(routeId?: string): Promise<RoutePoint[]> {
+  if (!routeId) return [];
+  return fetchRoutePoints(routeId);
 }
 
 // Distance between two points in km (haversine formula)

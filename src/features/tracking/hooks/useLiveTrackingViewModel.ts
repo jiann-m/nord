@@ -25,6 +25,19 @@ export function useLiveTrackingViewModel(type: WorkoutType, routeId: string | un
   const [sensorSteps, setSensorSteps] = useState(0);
   const [hasStepSensor, setHasStepSensor] = useState(false);
   const [gpsError, setGpsError] = useState('');
+  const [guide, setGuide] = useState<RoutePoint[]>([]);
+
+  // The suggested route to follow, from Supabase (none if no route was chosen)
+  useEffect(() => {
+    async function loadGuide() {
+      try {
+        setGuide(await guideFor(routeId));
+      } catch (error) {
+        console.warn('Could not load the route', error); // tracking still works without the guide
+      }
+    }
+    loadGuide();
+  }, [routeId]);
 
   const allowed = permission !== null && permission.granted;
   const recording = allowed && running;
@@ -162,7 +175,7 @@ export function useLiveTrackingViewModel(type: WorkoutType, routeId: string | un
   return {
     title: type.charAt(0).toUpperCase() + type.slice(1),
     access, allowLocation, openSettings,
-    running, confirmingStop, path, guide: guideFor(routeId), status, hasError: gpsError !== '',
+    running, confirmingStop, path, guide, status, hasError: gpsError !== '',
     time: formatDuration(elapsedSec),
     tiles: [
       { label: 'Distance', value: formatDistance(distanceKm, profile.units) },
