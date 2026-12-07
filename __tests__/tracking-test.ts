@@ -3,6 +3,8 @@ import { caloriesFor, estimateSteps, kmBetween, speedKmh } from '../src/features
 // Fakes for the phone's GPS and step sensor: a computer has neither (Lab 07: jest.mock)
 jest.mock('expo-location');
 jest.mock('expo-sensors');
+// A fake for the routes in Supabase: tests do not talk to the internet
+jest.mock('../src/services/routes', () => ({ fetchRoutePoints: jest.fn() }));
 
 describe('kmBetween', () => {
   test('is 0 for the same point', () => {

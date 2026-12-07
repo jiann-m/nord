@@ -6,7 +6,7 @@ import { filterWorkouts, totalDistanceKm, type Filter } from '../api';
 
 // VIEW-MODEL: the filter and the rows to show, already formatted.
 export function useHistoryViewModel() {
-  const { workouts } = useWorkouts();
+  const { workouts, loading, error, reload } = useWorkouts();
   const { profile } = useProfile();
   const [filter, setFilter] = useState<Filter>('all');
 
@@ -25,7 +25,7 @@ export function useHistoryViewModel() {
   const count = shown.length;
 
   return {
-    filter, setFilter, rows,
+    filter, setFilter, rows, loading, error, reload,
     totalsText: `${count} ${count === 1 ? 'workout' : 'workouts'} · ${formatDistance(totalDistanceKm(shown), profile.units)}`,
   };
 }

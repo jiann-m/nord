@@ -14,6 +14,8 @@ export function useWorkoutSummaryViewModel(onSaved: () => void, onDiscarded: () 
   const [weather, setWeather] = useState<Weather | null>(null);
   const [weatherError, setWeatherError] = useState('');
   const [confirmingDiscard, setConfirmingDiscard] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState('');
 
   async function loadWeather() {
     setWeatherError('');
@@ -32,9 +34,18 @@ export function useWorkoutSummaryViewModel(onSaved: () => void, onDiscarded: () 
     loadWeather();
   }, []);
 
-  function save() {
-    saveDraft(note.trim(), attachWeather && weather !== null);
-    onSaved();
+  // Save in Supabase. If it fails, the workout stays here so the user can try again.
+  async function save() {
+    setSaving(true);
+    setSaveError('');
+    try {
+      await saveDraft(note.trim(), attachWeather && weather !== null);
+      onSaved();
+    } catch (error) {
+      console.warn('Could not save the workout', error);
+      setSaveError('Could not save the workout. Check your internet and try again.');
+      setSaving(false);
+    }
   }
 
   // Discard asks first (second tap confirms)
@@ -68,6 +79,6 @@ export function useWorkoutSummaryViewModel(onSaved: () => void, onDiscarded: () 
     weatherReady: weather !== null,
     attachWeather, setAttachWeather,
     note, setNote, noteCount: `${note.length} / ${NOTE_LIMIT}`, noteLimit: NOTE_LIMIT,
-    confirmingDiscard, save, discard,
+    confirmingDiscard, saving, saveError, save, discard,
   };
 }

@@ -1,20 +1,23 @@
 import { useEffect, useState } from 'react';
 import type { WorkoutType } from '@/data/workouts';
-import { getHourlyForecast, routesFor, type HourForecast } from '../api';
+import { getForecast, getRoutes, routesFor, type HourForecast, type SuggestedRoute } from '../api';
 
-// VIEW-MODEL: the chosen type and route, and the forecast (with loading / error).
+// VIEW-MODEL: the chosen type and route, the forecast and the routes (each with loading / error).
 export function useWorkoutSetupViewModel(onStart: (type: WorkoutType, routeId?: string) => void) {
   const [type, setType] = useState<WorkoutType>('running');
   const [routeId, setRouteId] = useState<string | undefined>(undefined);
   const [forecast, setForecast] = useState<HourForecast[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [routes, setRoutes] = useState<SuggestedRoute[]>([]);
+  const [routesLoading, setRoutesLoading] = useState(true);
+  const [routesError, setRoutesError] = useState('');
 
   async function loadForecast() {
     setLoading(true);
     setError('');
     try {
-      setForecast(await getHourlyForecast());
+      setForecast(await getForecast());
     } catch {
       setError('Could not load the forecast.');
     } finally {
@@ -22,9 +25,22 @@ export function useWorkoutSetupViewModel(onStart: (type: WorkoutType, routeId?: 
     }
   }
 
-  // Load the forecast once, when the screen opens
+  async function loadRoutes() {
+    setRoutesLoading(true);
+    setRoutesError('');
+    try {
+      setRoutes(await getRoutes());
+    } catch {
+      setRoutesError('Could not load the routes.');
+    } finally {
+      setRoutesLoading(false);
+    }
+  }
+
+  // Load the forecast and the routes once, when the screen opens
   useEffect(() => {
     loadForecast();
+    loadRoutes();
   }, []);
 
   // A new type has different routes, so the chosen route is cleared
@@ -39,8 +55,9 @@ export function useWorkoutSetupViewModel(onStart: (type: WorkoutType, routeId?: 
   }
 
   return {
-    type, routeId, routes: routesFor(type), forecast, loading, error,
-    retry: loadForecast, chooseType, chooseRoute,
+    type, routeId, forecast, loading, error,
+    routes: routesFor(routes, type), routesLoading, routesError,
+    retry: loadForecast, retryRoutes: loadRoutes, chooseType, chooseRoute,
     start: () => onStart(type, routeId),
   };
 }

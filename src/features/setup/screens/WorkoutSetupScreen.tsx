@@ -35,16 +35,27 @@ export function WorkoutSetupScreen({ navigation }: RootScreenProps<'WorkoutSetup
       </Card>
 
       <Card title="Suggested routes">
-        <Text className="text-body">Optional. Without a route, Nord uses your usual loop.</Text>
-        {vm.routes.map((route) => (
-          <RouteOption
-            key={route.id}
-            name={route.name}
-            distanceKm={route.distanceKm}
-            selected={route.id === vm.routeId}
-            onPress={() => vm.chooseRoute(route.id)}
-          />
-        ))}
+        <Text className="text-body">Optional. Without a route, Nord just follows you.</Text>
+        {vm.routesLoading ? (
+          <View className="flex-row items-center gap-3">
+            <ActivityIndicator color={colors.ink} />
+            <Text className="text-muted">Loading the routes…</Text>
+          </View>
+        ) : vm.routesError ? (
+          <ErrorState message={vm.routesError} onRetry={vm.retryRoutes} />
+        ) : vm.routes.length === 0 ? (
+          <Text className="text-muted">No suggested routes for this workout type yet.</Text>
+        ) : (
+          vm.routes.map((route) => (
+            <RouteOption
+              key={route.id}
+              name={route.name}
+              distanceKm={route.distanceKm}
+              selected={route.id === vm.routeId}
+              onPress={() => vm.chooseRoute(route.id)}
+            />
+          ))
+        )}
       </Card>
 
       <AppButton label="Start workout" onPress={vm.start} />

@@ -1,14 +1,11 @@
-// MODEL for Workout Summary: today's weather and the personal-record check.
-// Phase 1 uses mock weather after a short delay; Phase 2 calls a weather API here.
-import type { Weather, Workout } from '@/data/workouts';
+// MODEL for Workout Summary: today's weather (Open-Meteo) and the personal-record check.
+import type { Workout } from '@/data/workouts';
+import { getCurrentWeather } from '@/services/weather';
 
 export const NOTE_LIMIT = 140;
 
-const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
-
-export async function getTodayWeather(): Promise<Weather> {
-  await wait(600);
-  return { tempC: 24, condition: 'sunny' };
+export async function getTodayWeather() {
+  return getCurrentWeather();
 }
 
 // A new record = longer than every saved workout of the same type
