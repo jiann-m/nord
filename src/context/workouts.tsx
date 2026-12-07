@@ -1,59 +1,97 @@
 import { createContext, useContext, useEffect, useState, type PropsWithChildren } from 'react';
-import { WORKOUTS, type Workout } from '@/data/workouts';
+import type { Workout } from '@/data/workouts';
 import { loadWorkouts, saveWorkouts } from '@/services/storage';
+import { fetchMyWorkouts, insertWorkout, watchUser } from '@/services/workouts';
 
 type WorkoutsValue = {
   workouts: Workout[];
+  loading: boolean;
+  error: string;
+  reload: () => void;
   draft: Workout | null;
   setDraft: (workout: Workout) => void;
-  saveDraft: (note: string, keepWeather: boolean) => void;
+  saveDraft: (note: string, keepWeather: boolean) => Promise<void>;
   discardDraft: () => void;
 };
 
 const WorkoutsContext = createContext<WorkoutsValue | null>(null);
 
 export function WorkoutsProvider({ children }: PropsWithChildren) {
-  // Starts with the demo workouts; the saved list replaces them when it is loaded
-  const [workouts, setWorkouts] = useState<Workout[]>(WORKOUTS);
+  const [userId, setUserId] = useState<string | null>(null);
+  const [workouts, setWorkouts] = useState<Workout[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
   const [draft, setDraftState] = useState<Workout | null>(null);
 
-  // Read the saved workouts once, when the app opens (Lab 06)
+  // Listen for sign in and sign out; stop listening when the app closes (Lab 06)
   useEffect(() => {
-    async function load() {
+    const stopWatching = watchUser((id) => setUserId(id));
+    return stopWatching;
+  }, []);
+
+  // When the user changes: load their workouts, or empty the list after sign out
+  useEffect(() => {
+    if (userId) {
+      load(userId);
+    } else {
+      setWorkouts([]);
+      keepOnPhone([]);
+    }
+  }, [userId]);
+
+  // Keep a copy of the list on the phone, for when there is no internet (Lab 06: AsyncStorage)
+  async function keepOnPhone(next: Workout[]) {
+    try {
+      await saveWorkouts(next);
+    } catch (err) {
+      console.warn('Could not keep the workouts on the phone', err);
+    }
+  }
+
+  // Read the user's workouts from Supabase. Without internet, show the copy on the phone.
+  async function load(id: string) {
+    setLoading(true);
+    setError('');
+    try {
+      const list = await fetchMyWorkouts(id);
+      setWorkouts(list);
+      keepOnPhone(list);
+    } catch (err) {
+      console.warn('Could not load the workouts', err);
+      setError('Could not load your workouts. Showing the ones saved on this phone.');
       try {
         const saved = await loadWorkouts();
         if (saved) setWorkouts(saved);
-      } catch (error) {
-        console.warn('Could not load the workouts', error); // the app keeps the demo workouts
+      } catch (storageError) {
+        console.warn('Could not read the workouts on the phone', storageError);
       }
+    } finally {
+      setLoading(false);
     }
-    load();
-  }, []);
+  }
 
-  // Save the whole list on the phone
-  async function save(next: Workout[]) {
-    try {
-      await saveWorkouts(next);
-    } catch (error) {
-      console.warn('Could not save the workouts', error);
-    }
+  function reload() {
+    if (userId) load(userId);
   }
 
   const setDraft = (workout: Workout) => setDraftState(workout);
 
-  const saveDraft = (note: string, keepWeather: boolean) => {
+  // Save the draft in Supabase first. If that fails, the error goes to Workout Summary
+  // and the draft stays, so the user can try again.
+  async function saveDraft(note: string, keepWeather: boolean) {
     if (!draft) return;
     const saved: Workout = { ...draft, note: note || undefined, weather: keepWeather ? draft.weather : undefined };
+    await insertWorkout(saved);
     const next = [saved, ...workouts];
     setWorkouts(next);
-    save(next);
+    keepOnPhone(next);
     setDraftState(null);
-  };
+  }
 
   const discardDraft = () => setDraftState(null);
 
   return (
-    <WorkoutsContext.Provider value={{ workouts, draft, setDraft, saveDraft, discardDraft }}>
+    <WorkoutsContext.Provider value={{ workouts, loading, error, reload, draft, setDraft, saveDraft, discardDraft }}>
       {children}
     </WorkoutsContext.Provider>
   );
