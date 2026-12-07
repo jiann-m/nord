@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { FlatList, Text, View } from 'react-native';
 import type { TabScreenProps } from '@/app/navigation/types';
 import { AppButton } from '@/components/ui/AppButton';
@@ -10,6 +11,12 @@ import { useLeaderboardViewModel } from '../hooks/useLeaderboardViewModel';
 // VIEW: loading, error or the ranking.
 export function LeaderboardScreen({ navigation }: TabScreenProps<'Leaderboard'>) {
   const vm = useLeaderboardViewModel();
+
+  // Load every time this tab is shown (friends may have changed on the Friends screen)
+  useEffect(() => {
+    const unsubscribe = navigation.addListener('focus', vm.retry);
+    return unsubscribe;
+  }, [navigation]);
 
   if (vm.loading) {
     return (
@@ -38,11 +45,12 @@ export function LeaderboardScreen({ navigation }: TabScreenProps<'Leaderboard'>)
           <PeriodPicker value={vm.period} onChange={vm.setPeriod} />
           <Card title={`Your rank ${vm.rankText}`}>
             <Text className="text-body">{vm.gapText}</Text>
+            <AppButton label="Friends and requests" onPress={() => navigation.navigate('Friends')} />
             <AppButton label="See group challenges" variant="ghost" onPress={() => navigation.navigate('Challenges')} />
           </Card>
         </View>
       }
-      ListEmptyComponent={<EmptyState title="No friends yet" message="Add friends to compare your distance." />}
+      ListEmptyComponent={<EmptyState title="No friends yet" message="Tap Friends and requests to find people and add them." />}
       renderItem={({ item }) => <RankRow row={item} units={vm.units} />}
     />
   );
