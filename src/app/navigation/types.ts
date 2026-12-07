@@ -24,6 +24,7 @@ export type RootStackParamList = {
   Goals: undefined;
   Achievements: undefined;
   Challenges: undefined;
+  Friends: undefined;
 };
 
 // Props for a screen in the root stack

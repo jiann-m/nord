@@ -14,6 +14,7 @@ import { WorkoutSetupScreen } from '@/features/setup/screens/WorkoutSetupScreen'
 import { WorkoutSummaryScreen } from '@/features/summary/screens/WorkoutSummaryScreen';
 import { AchievementsScreen } from '@/features/achievements/screens/AchievementsScreen';
 import { WorkoutDetailsScreen } from '@/features/details/screens/WorkoutDetailsScreen';
+import { FriendsScreen } from '@/features/friends/screens/FriendsScreen';
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
 
@@ -50,6 +51,7 @@ export function RootNavigator() {
         <Stack.Screen name="Goals" component={GoalsScreen} />
         <Stack.Screen name="Achievements" component={AchievementsScreen} />
         <Stack.Screen name="Challenges" component={ChallengesScreen} />
+        <Stack.Screen name="Friends" component={FriendsScreen} />
       </Stack.Navigator>
     </NavigationContainer>
   );
