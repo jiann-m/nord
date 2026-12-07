@@ -1,23 +1,71 @@
+import { useEffect, useState } from 'react';
 import { useProfile } from '@/context/profile';
 import { useWorkouts } from '@/context/workouts';
 import type { Workout } from '@/data/workouts';
 import { formatDate, formatDistance, formatDuration, formatPace } from '@/services/format';
 import { bestStreak, currentStreak } from '@/services/activity';
-import { getBadges, getRecords, lastSevenDays } from '../api';
+import {
+  fetchBadgeRules, fetchEarnedDates, getBadges, getRecords, lastSevenDays, newlyEarned,
+  saveEarnedBadges, saveRecords, type BadgeRule, type EarnedDates,
+} from '../api';
 
 // VIEW-MODEL: streak, badges (earned or with progress) and personal records, ready to show.
+// The badges come from Supabase; new badges and records are saved there.
 export function useAchievementsViewModel() {
-  const { workouts } = useWorkouts();
+  const { workouts, loading: workoutsLoading } = useWorkouts();
   const { profile } = useProfile();
+  const [rules, setRules] = useState<BadgeRule[]>([]);
+  const [earnedDates, setEarnedDates] = useState<EarnedDates>({});
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
 
-  const badges = getBadges(workouts).map((badge) => {
-    const earned = badge.current >= badge.target;
+  async function load() {
+    setLoading(true);
+    setError('');
+    try {
+      const loadedRules = await fetchBadgeRules();
+      const loadedDates = await fetchEarnedDates();
+
+      // Save the badges reached since last time, with today's date
+      const newIds = newlyEarned(getBadges(loadedRules, workouts), loadedDates);
+      if (newIds.length > 0) {
+        await saveEarnedBadges(newIds);
+        const now = new Date().toISOString();
+        for (const id of newIds) {
+          loadedDates[id] = now;
+        }
+      }
+
+      // Keep the personal records in Supabase up to date
+      await saveRecords(getRecords(workouts));
+
+      setRules(loadedRules);
+      setEarnedDates(loadedDates);
+    } catch (err) {
+      console.warn('Could not load the badges', err);
+      setError('Could not load your badges.');
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  // Load when the screen opens, and again when the list of workouts changes
+  // (wait until the workouts are loaded, so no badge is checked against an empty list)
+  useEffect(() => {
+    if (!workoutsLoading) load();
+  }, [workouts, workoutsLoading]);
+
+  const badges = getBadges(rules, workouts).map((badge) => {
+    const earnedAt = earnedDates[badge.id];
+    const earned = earnedAt !== undefined;
     const shown = Math.min(badge.current, badge.target);
     return {
       ...badge,
       earned,
       progress: badge.current / badge.target,
-      progressText: earned ? 'Earned' : `${Number.isInteger(shown) ? shown : shown.toFixed(1)} / ${badge.target} ${badge.unit}`,
+      progressText: earned
+        ? `Earned ${formatDate(earnedAt)}`
+        : `${Number.isInteger(shown) ? shown : shown.toFixed(1)} / ${badge.target} ${badge.unit}`,
     };
   });
   const earnedCount = badges.filter((badge) => badge.earned).length;
@@ -47,6 +95,9 @@ export function useAchievementsViewModel() {
     week: lastSevenDays(workouts),
     badges,
     badgesTitle: `Badges · ${earnedCount} of ${badges.length}`,
+    badgesLoading: loading && rules.length === 0,
+    badgesError: error,
+    retry: load,
     recordRows,
   };
 }
