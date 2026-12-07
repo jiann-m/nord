@@ -9,7 +9,7 @@ import { WEATHER_ICONS, getWeather, greeting, weatherAdvice } from '../api';
 // VIEW-MODEL: greeting, streak, goal progress, weather (with its own loading / error) and the last workout.
 export function useHomeViewModel() {
   const { profile, goals } = useProfile();
-  const { workouts } = useWorkouts();
+  const { workouts, loading: workoutsLoading } = useWorkouts();
   const [weather, setWeather] = useState<Weather | null>(null);
   const [weatherLoading, setWeatherLoading] = useState(true);
   const [weatherError, setWeatherError] = useState('');
@@ -48,6 +48,7 @@ export function useHomeViewModel() {
     stepsCaption: `${steps.toLocaleString()} of ${goals.dailySteps.toLocaleString()} steps`,
     distanceProgress: km / goals.weeklyDistanceKm,
     distanceCaption: `${formatDistance(km, profile.units)} of ${formatDistance(goals.weeklyDistanceKm, profile.units)}`,
+    workoutsLoading,
     weatherLoading,
     weatherError,
     retryWeather: loadWeather,

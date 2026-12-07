@@ -1,12 +1,9 @@
-// MODEL for Home: today's weather and the small texts that depend on it.
-// Phase 1 returns mock weather after a short delay; Phase 2 calls a weather API here.
+// MODEL for Home: today's weather (Open-Meteo) and the small texts that depend on it.
 import type { Weather } from '@/data/workouts';
-
-const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+import { getCurrentWeather } from '@/services/weather';
 
 export async function getWeather(): Promise<Weather> {
-  await wait(800);
-  return { tempC: 24, condition: 'sunny' };
+  return getCurrentWeather();
 }
 
 // Icon for each weather condition (Ionicons names)

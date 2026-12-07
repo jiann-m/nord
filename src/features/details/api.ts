@@ -1,12 +1,11 @@
-// MODEL for Workout Details: splits and the share recap for one saved workout.
-// Phase 2 builds the splits from the real GPS times; Phase 1 spreads the time evenly.
+// MODEL for Workout Details: splits from the real GPS times, and the share recap for one saved workout.
 import type { Workout } from '@/data/workouts';
+import { kmBetween } from '@/services/distance';
 
 export type Split = { index: number; km: number; seconds: number };
 
-// One split per whole km, plus the last part (for example 0.6 km)
-export function getSplits(workout: Workout): Split[] {
-  if (workout.distanceKm <= 0) return [];
+// Splits with no GPS times: the time is spread evenly over the distance
+function evenSplits(workout: Workout): Split[] {
   const secPerKm = workout.durationSec / workout.distanceKm;
   const splits: Split[] = [];
   let left = workout.distanceKm;
@@ -16,6 +15,46 @@ export function getSplits(workout: Workout): Split[] {
     splits.push({ index, km, seconds: km * secPerKm });
     left = left - km;
     index = index + 1;
+  }
+  return splits;
+}
+
+// One split per whole km, plus the last part (for example 0.6 km).
+// Walks along the GPS points; when a km mark is passed, the time at that mark is worked out
+// between the two points around it. A pause counts in the km it happened in.
+export function getSplits(workout: Workout): Split[] {
+  if (workout.distanceKm <= 0) return [];
+
+  const points = workout.route;
+  const hasTimes = points.length > 1 && points.every((p) => p.timestamp !== undefined);
+  if (!hasTimes) return evenSplits(workout);
+
+  const splits: Split[] = [];
+  let kmSoFar = 0; // distance covered up to the current point
+  let splitStartKm = 0; // where the current split started
+  let splitStartTime = points[0].timestamp ?? 0;
+
+  for (let i = 1; i < points.length; i++) {
+    const piece = kmBetween(points[i - 1], points[i]);
+    const t0 = points[i - 1].timestamp ?? 0;
+    const t1 = points[i].timestamp ?? 0;
+
+    // This piece may pass one km mark (or more, if the GPS had a gap)
+    while (piece > 0 && kmSoFar + piece >= splitStartKm + 1) {
+      const needed = splitStartKm + 1 - kmSoFar; // km from points[i - 1] to the mark
+      const markTime = t0 + (t1 - t0) * (needed / piece);
+      splits.push({ index: splits.length + 1, km: 1, seconds: (markTime - splitStartTime) / 1000 });
+      splitStartKm = splitStartKm + 1;
+      splitStartTime = markTime;
+    }
+    kmSoFar = kmSoFar + piece;
+  }
+
+  // The last part, shorter than 1 km
+  const lastKm = kmSoFar - splitStartKm;
+  const lastTime = points[points.length - 1].timestamp ?? 0;
+  if (lastKm > 0.01) {
+    splits.push({ index: splits.length + 1, km: lastKm, seconds: (lastTime - splitStartTime) / 1000 });
   }
   return splits;
 }

@@ -1,6 +1,7 @@
 import { ScrollView, Text, View } from 'react-native';
 import type { RootScreenProps } from '@/app/navigation/types';
 import { Card } from '@/components/ui/Card';
+import { ErrorState, LoadingState } from '@/components/ui/States';
 import { BadgeTile } from '../components/BadgeTile';
 import { RecordRow } from '../components/RecordRow';
 import { WeekDots } from '../components/WeekDots';
@@ -19,19 +20,24 @@ export function AchievementsScreen({ navigation }: RootScreenProps<'Achievements
       </Card>
 
       <Card title={vm.badgesTitle}>
-        <View className="flex-row flex-wrap justify-between gap-y-3">
-          {vm.badges.map((badge) => (
-            <BadgeTile
-              key={badge.id}
-              title={badge.title}
-              description={badge.description}
-              icon={badge.icon}
-              earned={badge.earned}
-              progress={badge.progress}
-              progressText={badge.progressText}
-            />
-          ))}
-        </View>
+        {vm.badgesError ? <ErrorState message={vm.badgesError} onRetry={vm.retry} /> : null}
+        {vm.badgesLoading ? (
+          <LoadingState label="Loading your badges…" />
+        ) : (
+          <View className="flex-row flex-wrap justify-between gap-y-3">
+            {vm.badges.map((badge) => (
+              <BadgeTile
+                key={badge.id}
+                title={badge.title}
+                description={badge.description}
+                icon={badge.icon}
+                earned={badge.earned}
+                progress={badge.progress}
+                progressText={badge.progressText}
+              />
+            ))}
+          </View>
+        )}
       </Card>
 
       <Card title="Personal records">

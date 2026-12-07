@@ -7,14 +7,15 @@ import { averageSpeed, buildRecap, getSplits } from '../api';
 
 // VIEW-MODEL: one saved workout, ready to show, and the share action.
 export function useWorkoutDetailsViewModel(workoutId: string) {
-  const { workouts } = useWorkouts();
+  const { workouts, loading } = useWorkouts();
   const { profile } = useProfile();
   const [shareMessage, setShareMessage] = useState('');
 
   const workout = workouts.find((w) => w.id === workoutId);
 
+  // Not found: still loading the list from Supabase, or the workout is gone
   if (!workout) {
-    return { found: false as const };
+    return { found: false as const, loading };
   }
 
   const title = workout.type.charAt(0).toUpperCase() + workout.type.slice(1);
