@@ -1,6 +1,7 @@
-import { Text, View } from 'react-native';
+import { Pressable, Text, View, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import type { RootScreenProps } from '@/app/navigation/types';
+import { RouteMap } from '@/components/map/RouteMap';
 import { Map3D } from '@/components/map3d/Map3D';
 import { AppButton } from '@/components/ui/AppButton';
 import { LoadingState } from '@/components/ui/States';
@@ -16,6 +17,8 @@ export function LiveTrackingScreen({ navigation, route }: RootScreenProps<'LiveT
   const vm = useLiveTrackingViewModel(route.params.type, route.params.routeId, route.params.destination, () =>
     navigation.replace('WorkoutSummary'),
   );
+  // The Google Map fills the whole screen, like the 3D view
+  const { height } = useWindowDimensions();
 
   // 1. Still asking the phone about the permission
   if (vm.access === 'checking') {
@@ -40,19 +43,23 @@ export function LiveTrackingScreen({ navigation, route }: RootScreenProps<'LiveT
     );
   }
 
-  // 3. Allowed: the 3D walking view
+  // 3. Allowed: the 3D walking view, or the Google Map of the route
   return (
     <View className="flex-1 bg-page">
-      <Map3D
-        mode="walk"
-        points={vm.path}
-        guide={vm.guide}
-        me={vm.me}
-        heading={vm.heading}
-        coins={vm.coins}
-        pin={vm.pin}
-        label="3D map of your workout"
-      />
+      {vm.view === '3d' ? (
+        <Map3D
+          mode="walk"
+          points={vm.path}
+          guide={vm.guide}
+          me={vm.me}
+          heading={vm.heading}
+          coins={vm.coins}
+          pin={vm.pin}
+          label="3D map of your workout"
+        />
+      ) : (
+        <RouteMap points={vm.path} guide={vm.guide} height={height} live />
+      )}
 
       {/* Top: workout, recording, level */}
       <SafeAreaView edges={['top']} className="absolute left-0 right-0 top-0 gap-2 px-4 pt-2" pointerEvents="box-none">
@@ -76,6 +83,14 @@ export function LiveTrackingScreen({ navigation, route }: RootScreenProps<'LiveT
             </View>
           </View>
         </View>
+        <Pressable
+          onPress={vm.toggleView}
+          accessibilityRole="button"
+          accessibilityLabel={vm.view === '3d' ? 'Show the Google Map' : 'Show the 3D view'}
+          className="self-start rounded-full bg-page/85 px-3 py-1.5 active:opacity-70"
+        >
+          <Text className="font-bold text-ink">{vm.view === '3d' ? 'Map view' : '3D view'}</Text>
+        </Pressable>
         {vm.destinationName ? (
           <View className="self-start rounded-full bg-page/85 px-3 py-1.5">
             <Text className="text-body">To {vm.destinationName}</Text>
