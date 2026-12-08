@@ -37,15 +37,6 @@ export function SignUpScreen({ navigation }: RootScreenProps<'SignUp'>) {
           <AppInput
             ref={vm.passwordRef}
             label="Password"
-            placeholder="At least 8 characters"
-            secureTextEntry
-            value={vm.password}
-            onChangeText={vm.setPassword}
-            error={vm.errors.password}
-          />
-            <AppInput
-            ref={vm.passwordRef}
-            label="Password"
             placeholder="8+ characters, A-Z, a-z, 0-9, symbol"
             secureTextEntry
             value={vm.password}
