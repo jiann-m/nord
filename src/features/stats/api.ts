@@ -1,6 +1,7 @@
-// MODEL for Stats: turns the list of workouts into totals, bars and shares.
-// Phase 2 reads the workouts from storage; these calculations stay the same.
-import type { Workout, WorkoutType } from '@/data/workouts';
+// MODEL for Stats: turns the list of workouts into totals, bars and shares,
+// the routes for the map, and reads the phone's own step history (step sensor).
+import { Pedometer } from 'expo-sensors';
+import type { RoutePoint, Workout, WorkoutType } from '@/data/workouts';
 
 export type Period = 'week' | 'month';
 
@@ -28,11 +29,59 @@ function totals(list: Workout[]) {
   };
 }
 
+// The workouts in this period: the last 7 days, or the last 28 days for a month
+export function inPeriod(workouts: Workout[], period: Period) {
+  const days = period === 'week' ? 7 : 28;
+  return workouts.filter((w) => daysAgo(w.startedAt) < days);
+}
+
+// The GPS routes of this period, for the map (a route needs at least 2 points to draw a line)
+export function routesFor(workouts: Workout[], period: Period): RoutePoint[][] {
+  return inPeriod(workouts, period)
+    .filter((w) => w.route.length > 1)
+    .map((w) => w.route);
+}
+
+// Where the step history starts: midnight today, and midnight 6 days ago (7 days with today).
+// The iPhone keeps only the last 7 days of steps.
+export function stepRanges(now: Date) {
+  const todayStart = new Date(now);
+  todayStart.setHours(0, 0, 0, 0);
+  const weekStart = new Date(todayStart);
+  weekStart.setDate(weekStart.getDate() - 6); // setDate also works when the clocks change
+  return { todayStart, weekStart };
+}
+
+// Steps per day over the last 7 days, rounded
+export function dailyAverage(weekSteps: number) {
+  return Math.round(weekSteps / 7);
+}
+
+// The steps the phone counted today and in the last 7 days, even when Nord was closed.
+// Throws an error with a message the screen can show.
+export async function getPhoneSteps(now: Date) {
+  const available = await Pedometer.isAvailableAsync();
+  if (!available) throw new Error('This phone has no step counter.');
+
+  const permission = await Pedometer.requestPermissionsAsync();
+  if (!permission.granted) throw new Error('Allow Motion & Fitness in the phone settings to see your steps.');
+
+  const { todayStart, weekStart } = stepRanges(now);
+  try {
+    const today = await Pedometer.getStepCountAsync(todayStart, now);
+    const week = await Pedometer.getStepCountAsync(weekStart, now);
+    return { today: today.steps, week: week.steps };
+  } catch {
+    // Android phones do not keep a step history that apps can read
+    throw new Error('Step history is only available on iPhone.');
+  }
+}
+
 export function getStats(workouts: Workout[], period: Period) {
   const days = period === 'week' ? 7 : 28;
 
   // This period and the one before it (to compare)
-  const current = workouts.filter((w) => daysAgo(w.startedAt) < days);
+  const current = inPeriod(workouts, period);
   const previous = workouts.filter((w) => daysAgo(w.startedAt) >= days && daysAgo(w.startedAt) < days * 2);
   const now = totals(current);
   const before = totals(previous);

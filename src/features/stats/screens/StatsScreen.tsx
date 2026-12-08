@@ -1,4 +1,5 @@
 import { ScrollView, Text, View } from 'react-native';
+import { RoutesMap } from '@/components/map/RoutesMap';
 import { Card } from '@/components/ui/Card';
 import { ProgressBar } from '@/components/ui/ProgressBar';
 import { EmptyState, ErrorState, LoadingState } from '@/components/ui/States';
@@ -46,8 +47,30 @@ export function StatsScreen() {
               <ProgressBar key={row.type} label={row.label} value={row.share} caption={row.caption} />
             ))}
           </Card>
+
+          <Card title="Where you trained">
+            {vm.routes.length > 0 ? <RoutesMap routes={vm.routes} height={240} /> : null}
+            <Text className="text-muted">{vm.mapCaption}</Text>
+          </Card>
         </>
       )}
+
+      <Card title="Steps from your phone">
+        {vm.stepsLoading ? (
+          <LoadingState label="Reading your steps…" />
+        ) : vm.stepsError ? (
+          <ErrorState message={vm.stepsError} onRetry={vm.retrySteps} />
+        ) : (
+          <>
+            <View className="flex-row flex-wrap justify-between gap-y-3">
+              {vm.stepTiles.map((tile) => (
+                <StatTile key={tile.label} label={tile.label} value={tile.value} />
+              ))}
+            </View>
+            <Text className="text-muted">Counted by your phone all day, even when Nord is closed.</Text>
+          </>
+        )}
+      </Card>
     </ScrollView>
   );
 }
