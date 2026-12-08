@@ -3,6 +3,9 @@ import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
 import type { WorkoutType } from '@/data/workouts';
 
+// A place picked on the 3D map in Workout Setup (search or tap)
+export type Destination = { latitude: number; longitude: number; name: string };
+
 // The five tabs: equal areas the user switches between all day
 export type MainTabParamList = {
   Home: undefined;
@@ -16,9 +19,10 @@ export type MainTabParamList = {
 export type RootStackParamList = {
   SignIn: undefined;
   SignUp: undefined;
+  ForgotPassword: undefined;
   Main: NavigatorScreenParams<MainTabParamList>;
   WorkoutSetup: undefined;
-  LiveTracking: { type: WorkoutType; routeId?: string };
+  LiveTracking: { type: WorkoutType; routeId?: string; destination?: Destination };
   WorkoutSummary: undefined;
   WorkoutDetails: { workoutId: string };
   Goals: undefined;

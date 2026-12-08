@@ -1,16 +1,35 @@
-import { useEffect, useState } from 'react';
-import { Linking } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { Linking, Platform } from 'react-native';
 import * as Crypto from 'expo-crypto';
+import * as Haptics from 'expo-haptics';
 import { useForegroundPermissions } from 'expo-location';
 import { useProfile } from '@/context/profile';
 import { useWorkouts } from '@/context/workouts';
 import type { RoutePoint, WorkoutType } from '@/data/workouts';
 import { formatDistance, formatDuration, formatPace } from '@/services/format';
-import { caloriesFor, estimateSteps, guideFor, kmBetween, speedKmh, startGps, startSteps } from '../api';
+import type { Destination } from '@/app/navigation/types';
+import { caloriesFor, estimateSteps, guideFor, kmBetween, speedKmh, startGps, startSteps, streetRouteTo } from '../api';
+import {
+  bearingBetween, coinsAhead, coinsAlong, collectCoins, levelFor, milestonesPassed, COIN_XP, MILESTONE_XP, type Coin,
+} from '../game';
+
+// A small buzz on the phone (Lab 07: haptics). The browser has none.
+function buzz(kind: 'coin' | 'milestone') {
+  if (Platform.OS === 'web') return;
+  const done = kind === 'coin'
+    ? Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)
+    : Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+  done.catch(() => {});
+}
 
 // VIEW-MODEL: the location permission, the clock, the GPS and step sensor,
-// pause / resume / stop, and the live numbers.
-export function useLiveTrackingViewModel(type: WorkoutType, routeId: string | undefined, onFinish: () => void) {
+// pause / resume / stop, the live numbers, and the game (coins, XP, levels, milestones).
+export function useLiveTrackingViewModel(
+  type: WorkoutType,
+  routeId: string | undefined,
+  destination: Destination | undefined,
+  onFinish: () => void,
+) {
   const { profile } = useProfile();
   const { setDraft } = useWorkouts();
   // The location permission, like the camera permission in Lab 07
@@ -26,6 +45,13 @@ export function useLiveTrackingViewModel(type: WorkoutType, routeId: string | un
   const [hasStepSensor, setHasStepSensor] = useState(false);
   const [gpsError, setGpsError] = useState('');
   const [guide, setGuide] = useState<RoutePoint[]>([]);
+  // The game
+  const [heading, setHeading] = useState<number | null>(null);
+  const [coins, setCoins] = useState<Coin[]>([]);
+  const [xp, setXp] = useState(0);
+  const [reward, setReward] = useState('');
+  const coinRound = useRef(0);
+  const lastKm = useRef(0);
 
   // The suggested route to follow, from Supabase (none if no route was chosen)
   useEffect(() => {
@@ -38,6 +64,59 @@ export function useLiveTrackingViewModel(type: WorkoutType, routeId: string | un
     }
     loadGuide();
   }, [routeId]);
+
+  // A place was picked on the map: at the first GPS point, ask Mapbox for the street route there
+  const me = path.length > 0 ? path[path.length - 1] : null;
+  const hasFix = me !== null;
+  useEffect(() => {
+    if (!destination || !me || routeId) return;
+    const from = me;
+    const to = destination;
+    async function loadStreetRoute() {
+      try {
+        setGuide(await streetRouteTo(from, to, type));
+      } catch (error) {
+        console.warn('Could not load the street route', error); // the flag still shows where to go
+      }
+    }
+    loadStreetRoute();
+    // only once, when the first point arrives
+  }, [hasFix]);
+
+  // A route to follow: put coins along it
+  useEffect(() => {
+    if (guide.length > 1) setCoins(coinsAlong(guide));
+  }, [guide]);
+
+  // Show a reward for a moment
+  useEffect(() => {
+    if (!reward) return;
+    const timer = setTimeout(() => setReward(''), 1600);
+    return () => clearTimeout(timer);
+  }, [reward]);
+
+  // Every new position: turn to face where you walk, pick up close coins, add new coins ahead
+  useEffect(() => {
+    if (!me) return;
+    let facing = heading;
+    if (path.length > 1) {
+      const before = path[path.length - 2];
+      if (kmBetween(before, me) * 1000 >= 2) {
+        facing = bearingBetween(before, me);
+        setHeading(facing);
+      }
+    }
+    const { left, collected } = collectCoins(coins, me);
+    if (collected > 0) {
+      setCoins(left);
+      setXp((current) => current + collected * COIN_XP);
+      setReward(`+${collected * COIN_XP} XP`);
+      buzz('coin');
+    } else if (guide.length === 0 && left.length === 0 && facing !== null) {
+      coinRound.current += 1;
+      setCoins(coinsAhead(me, facing, coinRound.current));
+    }
+  }, [me]);
 
   const allowed = permission !== null && permission.granted;
   const recording = allowed && running;
@@ -119,7 +198,18 @@ export function useLiveTrackingViewModel(type: WorkoutType, routeId: string | un
     };
   }, [recording, type]);
 
+  // Every 0.5 km: a milestone bonus
+  useEffect(() => {
+    const passed = milestonesPassed(lastKm.current, distanceKm);
+    lastKm.current = distanceKm;
+    if (passed <= 0) return;
+    setXp((current) => current + passed * MILESTONE_XP);
+    setReward(`${formatDistance(Math.floor(distanceKm * 2) / 2, profile.units)} reached · +${passed * MILESTONE_XP} XP`);
+    buzz('milestone');
+  }, [distanceKm]);
+
   const steps = hasStepSensor ? sensorSteps : estimateSteps(type, distanceKm);
+  const level = levelFor(xp);
   const calories = caloriesFor(type, elapsedSec, profile.weightKg);
 
   // What the permission screen shows (Lab 07: checking, ask, refused for good)
@@ -172,18 +262,24 @@ export function useLiveTrackingViewModel(type: WorkoutType, routeId: string | un
   else if (path.length === 0) status = 'Finding your location…';
   else if (!hasStepSensor && type !== 'cycling') status = 'GPS on · steps estimated';
 
+  const tiles = [
+    { label: 'Distance', value: formatDistance(distanceKm, profile.units) },
+    { label: 'Pace', value: formatPace(elapsedSec, distanceKm, profile.units) },
+    { label: 'Speed', value: `${speed.toFixed(1)} km/h` },
+    { label: type === 'cycling' ? 'Steps (none on a bike)' : 'Steps', value: steps.toLocaleString() },
+    { label: 'Calories', value: `${calories} kcal` },
+  ];
+
   return {
     title: type.charAt(0).toUpperCase() + type.slice(1),
     access, allowLocation, openSettings,
     running, confirmingStop, path, guide, status, hasError: gpsError !== '',
+    me, heading, coins, pin: destination ?? null, destinationName: destination?.name ?? '',
+    xp, level: level.level, levelProgress: level.progress, toNextLevel: level.toNext, reward,
     time: formatDuration(elapsedSec),
-    tiles: [
-      { label: 'Distance', value: formatDistance(distanceKm, profile.units) },
-      { label: 'Pace', value: formatPace(elapsedSec, distanceKm, profile.units) },
-      { label: 'Speed', value: `${speed.toFixed(1)} km/h` },
-      { label: type === 'cycling' ? 'Steps (none on a bike)' : 'Steps', value: steps.toLocaleString() },
-      { label: 'Calories', value: `${calories} kcal` },
-    ],
+    tiles,
+    // Four fit over the map: speed is left out (pace says the same)
+    mapTiles: tiles.filter((tile) => tile.label !== 'Speed'),
     togglePause, askStop, keepGoing, finish,
   };
 }

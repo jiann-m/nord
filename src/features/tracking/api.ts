@@ -4,6 +4,7 @@ import * as Location from 'expo-location';
 import { Pedometer } from 'expo-sensors';
 import type { RoutePoint, WorkoutType } from '@/data/workouts';
 import { fetchRoutePoints } from '@/services/routes';
+import { fetchStreetRoute } from '@/services/places';
 
 // MET value and steps per km for each workout type
 const MET = { running: 9.8, walking: 3.5, cycling: 7.5 };
@@ -16,6 +17,12 @@ const MAX_ACCURACY_M = 30;
 export async function guideFor(routeId?: string): Promise<RoutePoint[]> {
   if (!routeId) return [];
   return fetchRoutePoints(routeId);
+}
+
+// A route along real streets from where you are to the place picked in Workout Setup (Mapbox Directions)
+export async function streetRouteTo(from: RoutePoint, to: RoutePoint, type: WorkoutType): Promise<RoutePoint[]> {
+  const route = await fetchStreetRoute(from, to, type);
+  return route.points;
 }
 
 // Distance between two points in km (haversine formula)
