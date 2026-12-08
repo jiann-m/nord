@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import type { TextInputInstance } from 'react-native';
 import { useProfile } from '@/context/profile';
-import { signUp, validateEmail, validatePassword } from '../api';
+import { passwordRules, signUp, validateEmail, validateNewPassword } from '../api';
 
 // VIEW-MODEL: the register form, its checks and the sign-up action.
 export function useSignUpViewModel(onSuccess: () => void) {
@@ -21,7 +21,7 @@ export function useSignUpViewModel(onSuccess: () => void) {
     const next = {
       name: name.trim().length < 2 ? 'Enter your full name' : '',
       email: validateEmail(email),
-      password: validatePassword(password),
+      password: validateNewPassword(password),
       confirm: confirm !== password ? 'Passwords do not match' : '',
     };
     setErrors(next);
@@ -45,8 +45,11 @@ export function useSignUpViewModel(onSuccess: () => void) {
     }
   }
 
+  // The checklist under the password field, updated on every letter
+  const rules = passwordRules(password);
+
   return {
-    name, setName, email, setEmail, password, setPassword, confirm, setConfirm,
+    name, setName, email, setEmail, password, setPassword, confirm, setConfirm, rules,
     errors, loading, nameRef, emailRef, passwordRef, confirmRef, submit,
   };
 }

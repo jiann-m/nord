@@ -7,6 +7,28 @@ export function validateEmail(email: string) {
   return '';
 }
 
+// The rules for a NEW password (sign up). Each rule says if this password meets it,
+// so the screen can tick them off while the user types.
+export function passwordRules(password: string) {
+  return [
+    { label: 'At least 8 characters', met: password.length >= 8 },
+    { label: 'A capital letter (A-Z)', met: /[A-Z]/.test(password) },
+    { label: 'A small letter (a-z)', met: /[a-z]/.test(password) },
+    { label: 'A number (0-9)', met: /[0-9]/.test(password) },
+    { label: 'A symbol (e.g. ! @ # $)', met: /[^A-Za-z0-9]/.test(password) },
+  ];
+}
+
+// A new password must meet every rule. Signing in only needs validatePassword,
+// so accounts made before these rules can still sign in.
+export function validateNewPassword(password: string) {
+  if (!password) return 'Enter a password';
+  const missing = passwordRules(password).find((rule) => !rule.met);
+  // e.g. "Password needs a capital letter (A-Z)"
+  if (missing) return `Password needs ${missing.label.charAt(0).toLowerCase()}${missing.label.slice(1)}`;
+  return '';
+}
+
 export function validatePassword(password: string) {
   if (!password) return 'Enter your password';
   if (password.length < 8) return 'Password needs at least 8 characters';

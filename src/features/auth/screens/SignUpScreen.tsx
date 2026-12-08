@@ -43,6 +43,23 @@ export function SignUpScreen({ navigation }: RootScreenProps<'SignUp'>) {
             onChangeText={vm.setPassword}
             error={vm.errors.password}
           />
+            <AppInput
+            ref={vm.passwordRef}
+            label="Password"
+            placeholder="8+ characters, A-Z, a-z, 0-9, symbol"
+            secureTextEntry
+            value={vm.password}
+            onChangeText={vm.setPassword}
+            error={vm.errors.password}
+          />
+          <View className="gap-1" accessibilityLabel="Password rules">
+            {vm.rules.map((rule) => (
+              <Text key={rule.label} className={rule.met ? 'text-ink' : 'text-muted'}>
+                {rule.met ? '✓' : '○'} {rule.label}
+              </Text>
+            ))}
+          </View>
+
           <AppInput
             ref={vm.confirmRef}
             label="Confirm password"
