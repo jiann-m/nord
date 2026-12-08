@@ -7,10 +7,11 @@ import { Card } from '@/components/ui/Card';
 import { EmptyState, LoadingState } from '@/components/ui/States';
 import { useTheme } from '@/context/theme';
 import { DetailTile } from '../components/DetailTile';
+import { NoteEditor } from '../components/NoteEditor';
 import { SplitRow } from '../components/SplitRow';
 import { useWorkoutDetailsViewModel } from '../hooks/useWorkoutDetailsViewModel';
 
-// VIEW: everything about one saved workout, and Share.
+// VIEW: everything about one saved workout, Share, and the edit-note form.
 export function WorkoutDetailsScreen({ navigation, route }: RootScreenProps<'WorkoutDetails'>) {
   const { colors } = useTheme();
   const vm = useWorkoutDetailsViewModel(route.params.workoutId);
@@ -60,10 +61,27 @@ export function WorkoutDetailsScreen({ navigation, route }: RootScreenProps<'Wor
           <Ionicons name="partly-sunny" size={22} color={colors.ink} />
           <Text className="flex-1 capitalize text-body">{vm.weatherText ?? 'No weather saved'}</Text>
         </View>
-        <View className="flex-row items-start gap-3">
-          <Ionicons name="create-outline" size={22} color={colors.ink} />
-          <Text className={`flex-1 ${vm.note ? 'italic text-body' : 'text-muted'}`}>{vm.note ? `“${vm.note}”` : 'No note'}</Text>
-        </View>
+        {vm.editing ? (
+          <NoteEditor
+            value={vm.noteText}
+            count={vm.noteCount}
+            tooLong={vm.noteTooLong}
+            error={vm.noteError}
+            saving={vm.savingNote}
+            canSave={vm.canSaveNote}
+            onChange={vm.changeNote}
+            onSave={vm.saveNote}
+            onCancel={vm.cancelEditing}
+          />
+        ) : (
+          <>
+            <View className="flex-row items-start gap-3">
+              <Ionicons name="create-outline" size={22} color={colors.ink} />
+              <Text className={`flex-1 ${vm.note ? 'italic text-body' : 'text-muted'}`}>{vm.note ? `“${vm.note}”` : 'No note'}</Text>
+            </View>
+            <AppButton label={vm.note ? 'Edit note' : 'Add a note'} variant="ghost" onPress={vm.startEditing} />
+          </>
+        )}
       </Card>
 
       <AppButton label="Share recap" onPress={vm.share} />

@@ -1,7 +1,7 @@
 import { createContext, useContext, useEffect, useState, type PropsWithChildren } from 'react';
 import type { Workout } from '@/data/workouts';
 import { loadWorkouts, saveWorkouts } from '@/services/storage';
-import { fetchMyWorkouts, insertWorkout, watchUser } from '@/services/workouts';
+import { fetchMyWorkouts, insertWorkout, updateWorkoutNote, watchUser } from '@/services/workouts';
 
 type WorkoutsValue = {
   workouts: Workout[];
@@ -12,6 +12,7 @@ type WorkoutsValue = {
   setDraft: (workout: Workout) => void;
   saveDraft: (note: string, keepWeather: boolean) => Promise<void>;
   discardDraft: () => void;
+  updateNote: (workoutId: string, note: string) => Promise<void>;
 };
 
 const WorkoutsContext = createContext<WorkoutsValue | null>(null);
@@ -90,8 +91,17 @@ export function WorkoutsProvider({ children }: PropsWithChildren) {
 
   const discardDraft = () => setDraftState(null);
 
+  // Edit the note of a saved workout: Supabase first, then the list and the copy on the phone.
+  // If Supabase fails, the error goes to Workout Details and nothing changes.
+  async function updateNote(workoutId: string, note: string) {
+    await updateWorkoutNote(workoutId, note);
+    const next = workouts.map((w) => (w.id === workoutId ? { ...w, note: note || undefined } : w));
+    setWorkouts(next);
+    keepOnPhone(next);
+  }
+
   return (
-    <WorkoutsContext.Provider value={{ workouts, loading, error, reload, draft, setDraft, saveDraft, discardDraft }}>
+    <WorkoutsContext.Provider value={{ workouts, loading, error, reload, draft, setDraft, saveDraft, discardDraft, updateNote }}>
       {children}
     </WorkoutsContext.Provider>
   );

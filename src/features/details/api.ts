@@ -1,8 +1,12 @@
-// MODEL for Workout Details: splits from the real GPS times, and the share recap for one saved workout.
+// MODEL for Workout Details: splits from the real GPS times, the share recap and the note check
+// for one saved workout.
 import type { Workout } from '@/data/workouts';
 import { kmBetween } from '@/services/distance';
 
 export type Split = { index: number; km: number; seconds: number };
+
+// The same limit as the note on Workout Summary and in the workouts table
+export const NOTE_LIMIT = 140;
 
 // Splits with no GPS times: the time is spread evenly over the distance
 function evenSplits(workout: Workout): Split[] {
@@ -69,4 +73,11 @@ export function buildRecap(title: string, date: string, numbers: string, note?: 
   const lines = [`My ${title.toLowerCase()} on Nord · ${date}`, numbers];
   if (note) lines.push(`"${note}"`);
   return lines.join('\n');
+}
+
+// Checks the edited note. An empty note is allowed: it removes the note.
+export function validateNote(text: string) {
+  const note = text.trim();
+  if (note.length > NOTE_LIMIT) return `The note can be at most ${NOTE_LIMIT} characters (${note.length} now)`;
+  return '';
 }

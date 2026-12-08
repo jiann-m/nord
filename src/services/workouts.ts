@@ -1,4 +1,4 @@
-// The workouts in Supabase: who is signed in, read my workouts, save one workout.
+// The workouts in Supabase: who is signed in, read my workouts, save one workout, edit its note.
 // Used by context/workouts.tsx.
 import { supabase } from '@/lib/supabase';
 import type { RoutePoint, Weather, Workout, WorkoutType } from '@/data/workouts';
@@ -104,4 +104,13 @@ export async function insertWorkout(workout: Workout) {
     );
     if (weatherError) throw new Error(weatherError.message);
   }
+}
+
+// Change the note of one of my saved workouts (an empty note is saved as no note)
+export async function updateWorkoutNote(workoutId: string, note: string) {
+  const { error } = await supabase
+    .from('workouts')
+    .update({ note: note ? note : null })
+    .eq('id', workoutId);
+  if (error) throw new Error(error.message);
 }
