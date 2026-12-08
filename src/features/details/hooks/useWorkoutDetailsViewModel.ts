@@ -3,13 +3,18 @@ import { Share } from 'react-native';
 import { useProfile } from '@/context/profile';
 import { useWorkouts } from '@/context/workouts';
 import { formatDate, formatDistance, formatDuration, formatPace } from '@/services/format';
-import { averageSpeed, buildRecap, getSplits } from '../api';
+import { NOTE_LIMIT, averageSpeed, buildRecap, getSplits, validateNote } from '../api';
 
-// VIEW-MODEL: one saved workout, ready to show, and the share action.
+// VIEW-MODEL: one saved workout, ready to show, the share action and the edit-note form.
 export function useWorkoutDetailsViewModel(workoutId: string) {
-  const { workouts, loading } = useWorkouts();
+  const { workouts, loading, updateNote } = useWorkouts();
   const { profile } = useProfile();
   const [shareMessage, setShareMessage] = useState('');
+  // The edit-note form
+  const [editing, setEditing] = useState(false);
+  const [noteText, setNoteText] = useState('');
+  const [noteError, setNoteError] = useState('');
+  const [savingNote, setSavingNote] = useState(false);
 
   const workout = workouts.find((w) => w.id === workoutId);
 
@@ -41,6 +46,43 @@ export function useWorkoutDetailsViewModel(workoutId: string) {
     }
   }
 
+  // Open the form with the current note in it
+  function startEditing() {
+    setNoteText(workout?.note ?? '');
+    setNoteError('');
+    setEditing(true);
+  }
+
+  // Check while typing, so the error shows straight away
+  function changeNote(text: string) {
+    setNoteText(text);
+    setNoteError(validateNote(text));
+  }
+
+  function cancelEditing() {
+    setEditing(false);
+    setNoteError('');
+  }
+
+  async function saveNote() {
+    const message = validateNote(noteText);
+    setNoteError(message);
+    if (message) return;
+
+    setSavingNote(true);
+    try {
+      await updateNote(workoutId, noteText.trim());
+      setEditing(false);
+    } catch (error) {
+      console.warn('Could not save the note', error);
+      setNoteError('Could not save the note. Check your internet and try again.');
+    } finally {
+      setSavingNote(false);
+    }
+  }
+
+  const noteChanged = noteText.trim() !== (workout.note ?? '');
+
   return {
     found: true as const,
     title,
@@ -59,5 +101,17 @@ export function useWorkoutDetailsViewModel(workoutId: string) {
     note: workout.note ? workout.note : null,
     share,
     shareMessage,
+    // The edit-note form
+    editing,
+    noteText,
+    noteCount: `${noteText.trim().length} / ${NOTE_LIMIT}`,
+    noteTooLong: noteText.trim().length > NOTE_LIMIT,
+    noteError,
+    savingNote,
+    canSaveNote: noteChanged && !savingNote && validateNote(noteText) === '',
+    startEditing,
+    changeNote,
+    cancelEditing,
+    saveNote,
   };
 }
