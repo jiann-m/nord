@@ -1,4 +1,6 @@
-import { buildManualWorkout, hasErrors, parseDate, validateManualWorkout } from '../src/features/home/api';
+import {
+  bodyGroup, buildManualWorkout, hasErrors, parseDate, suggestPlan, validateManualWorkout, weekMinutes,
+} from '../src/features/home/api';
 
 // A fixed "now" so the tests give the same result every day: 8 Dec 2026, 6 pm
 const NOW = new Date(2026, 11, 8, 18, 0);
@@ -69,5 +71,43 @@ describe('buildManualWorkout', () => {
     const workout = buildManualWorkout({ ...GOOD, date: '2026-12-08' }, 'id-2', morning);
     const end = new Date(workout.startedAt).getTime() + workout.durationSec * 1000;
     expect(end).toBeLessThanOrEqual(morning.getTime());
+  });
+});
+
+describe('Suggested for you', () => {
+  test('puts each body in the right BMI group', () => {
+    expect(bodyGroup(50, 175)).toBe('Underweight'); // BMI 16.3
+    expect(bodyGroup(70, 175)).toBe('Healthy'); // BMI 22.9
+    expect(bodyGroup(85, 170)).toBe('Overweight'); // BMI 29.4
+    expect(bodyGroup(100, 170)).toBe('Obese'); // BMI 34.6
+  });
+
+  test('a healthy adult gets running, 150 minutes a week', () => {
+    const plan = suggestPlan(25, 70, 175);
+    expect(plan.workout).toBe('running');
+    expect(plan.minutesPerWeek).toBe(150);
+  });
+
+  test('an overweight adult gets cycling, 300 minutes a week', () => {
+    const plan = suggestPlan(30, 85, 170);
+    expect(plan.workout).toBe('cycling');
+    expect(plan.minutesPerWeek).toBe(300);
+  });
+
+  test('a teenager gets 60 minutes a day and over 65 gets walking', () => {
+    expect(suggestPlan(15, 55, 165).minutesPerWeek).toBe(420);
+    expect(suggestPlan(70, 70, 175).workout).toBe('walking');
+  });
+
+  test('weekMinutes counts only the last 7 days', () => {
+    const today = new Date().toISOString();
+    const old = new Date(Date.now() - 10 * 24 * 60 * 60 * 1000).toISOString();
+    const workouts = [
+      buildManualWorkout({ ...GOOD, minutes: '30' }, 'a', NOW),
+      buildManualWorkout({ ...GOOD, minutes: '20' }, 'b', NOW),
+    ];
+    workouts[0].startedAt = today;
+    workouts[1].startedAt = old;
+    expect(weekMinutes(workouts)).toBe(30);
   });
 });

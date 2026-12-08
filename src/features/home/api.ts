@@ -1,6 +1,7 @@
 // MODEL for Home: today's weather (Open-Meteo), the small texts that depend on it,
-// and the rules for logging a workout without GPS.
+// the rules for logging a workout without GPS, and the weekly plan from the body details.
 import type { Weather, Workout, WorkoutType } from '@/data/workouts';
+import { daysAgo } from '@/services/activity';
 import { getCurrentWeather } from '@/services/weather';
 
 export async function getWeather(): Promise<Weather> {
@@ -109,4 +110,63 @@ export function buildManualWorkout(input: ManualInput, id: string, now: Date): W
     route: [],
     note: 'Logged without GPS',
   };
+}
+
+// ---------- Suggested for you: a weekly plan from the body details ----------
+
+export type BodyGroup = 'Underweight' | 'Healthy' | 'Overweight' | 'Obese';
+
+export type Suggestion = {
+  group: BodyGroup;
+  workout: WorkoutType;
+  minutesPerWeek: number;
+  tip: string;
+};
+
+// The WHO BMI groups. BMI = weight (kg) / height (m)²
+export function bodyGroup(weightKg: number, heightCm: number): BodyGroup {
+  const heightM = heightCm / 100;
+  const value = weightKg / (heightM * heightM);
+  if (value < 18.5) return 'Underweight';
+  if (value < 25) return 'Healthy';
+  if (value < 30) return 'Overweight';
+  return 'Obese';
+}
+
+// The best workout and how many minutes a week, from the age and the body group.
+// Minutes follow the WHO advice: 60 a day under 18, 150 a week for adults,
+// up to 300 a week when the goal is to lose weight.
+export function suggestPlan(ageYears: number, weightKg: number, heightCm: number): Suggestion {
+  const group = bodyGroup(weightKg, heightCm);
+
+  let workout: WorkoutType = 'running';
+  let tip = 'Mix easy runs with one faster run a week.';
+  if (group === 'Underweight') {
+    workout = 'walking';
+    tip = 'Keep workouts light and eat enough to build strength.';
+  } else if (group === 'Overweight') {
+    workout = 'cycling';
+    tip = 'Cycling is easy on the knees. Add a few minutes each week.';
+  } else if (group === 'Obese') {
+    workout = 'walking';
+    tip = 'Start with short daily walks and build up slowly.';
+  }
+
+  // 65 and over: walking for everyone, it is safe and keeps the balance
+  if (ageYears >= 65) {
+    workout = 'walking';
+    tip = 'Walk most days and add balance exercises.';
+  }
+
+  let minutesPerWeek = 150;
+  if (ageYears < 18) minutesPerWeek = 420;
+  else if (group === 'Overweight' || group === 'Obese') minutesPerWeek = 300;
+
+  return { group, workout, minutesPerWeek, tip };
+}
+
+// Minutes of exercise in the last 7 days (today included)
+export function weekMinutes(workouts: Workout[]) {
+  const seconds = workouts.filter((w) => daysAgo(w.startedAt) < 7).reduce((sum, w) => sum + w.durationSec, 0);
+  return Math.round(seconds / 60);
 }

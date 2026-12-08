@@ -6,7 +6,8 @@ import type { Weather, WorkoutType } from '@/data/workouts';
 import { currentStreak, todaySteps, weekDistanceKm } from '@/services/activity';
 import { formatDate, formatDistance, formatDuration } from '@/services/format';
 import {
-  WEATHER_ICONS, buildManualWorkout, dateText, getWeather, greeting, hasErrors, validateManualWorkout, weatherAdvice,
+  WEATHER_ICONS, buildManualWorkout, dateText, getWeather, greeting, hasErrors, suggestPlan, validateManualWorkout,
+  weatherAdvice, weekMinutes,
 } from '../api';
 
 const NO_ERRORS = { distance: '', minutes: '', date: '' };
@@ -97,6 +98,10 @@ export function useHomeViewModel() {
     }
   }
 
+  // Suggested for you: the plan from the saved body details, and how much of it is done this week
+  const plan = suggestPlan(profile.ageYears, profile.weightKg, profile.heightCm);
+  const minutesDone = weekMinutes(workouts);
+
   const now = new Date();
   const firstName = profile.name.split(' ')[0];
   const streak = currentStreak(workouts);
@@ -110,6 +115,13 @@ export function useHomeViewModel() {
     dateText: now.toDateString(),
     title: `${greeting(now.getHours())}, ${firstName}`,
     streakText: streak > 0 ? `${streak}-day streak` : 'Start a streak today',
+    suggestion: {
+      workout: plan.workout.charAt(0).toUpperCase() + plan.workout.slice(1),
+      basedOn: `From your body details (BMI group: ${plan.group})`,
+      progress: minutesDone / plan.minutesPerWeek,
+      caption: `${minutesDone} of ${plan.minutesPerWeek} minutes this week`,
+      tip: plan.tip,
+    },
     stepsProgress: steps / goals.dailySteps,
     stepsCaption: `${steps.toLocaleString()} of ${goals.dailySteps.toLocaleString()} steps`,
     distanceProgress: km / goals.weeklyDistanceKm,
