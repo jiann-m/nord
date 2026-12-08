@@ -1,5 +1,3 @@
-// MODEL for History: filtering, sorting and totals for the list of workouts.
-// Phase 2 reads the workouts from storage; these functions stay the same.
 import type { Workout, WorkoutType } from '@/data/workouts';
 
 export type Filter = 'all' | WorkoutType;
