@@ -15,6 +15,10 @@ describe('directionsUrl', () => {
   test('a ride gets cycling directions', () => {
     expect(directionsUrl(START, 'cycling')).toContain('travelmode=bicycling');
   });
+
+  test('a walk gets walking directions', () => {
+    expect(directionsUrl(START, 'walking')).toContain('travelmode=walking');
+  });
 });
 
 describe('routesFor', () => {
@@ -26,5 +30,14 @@ describe('routesFor', () => {
   test('only the routes made for that workout type', () => {
     expect(routesFor(routes, 'walking').map((r) => r.id)).toEqual(['r1']);
     expect(routesFor(routes, 'cycling').map((r) => r.id)).toEqual(['r2']);
+  });
+
+  test('a route for two types shows for both', () => {
+    expect(routesFor(routes, 'running').map((r) => r.id)).toEqual(['r1']);
+    expect(routesFor(routes, 'walking').map((r) => r.id)).toEqual(['r1']);
+  });
+
+  test('no routes gives an empty list', () => {
+    expect(routesFor([], 'running')).toEqual([]);
   });
 });
