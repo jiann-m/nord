@@ -6,21 +6,15 @@ import { Card } from '@/components/ui/Card';
 import { ErrorState } from '@/components/ui/States';
 import { useTheme } from '@/context/theme';
 import { ForecastRow } from '../components/ForecastRow';
-import { PlacePicker } from '../components/PlacePicker';
 import { RouteOption } from '../components/RouteOption';
 import { TypePicker } from '../components/TypePicker';
-import { usePlacePickerViewModel } from '../hooks/usePlacePickerViewModel';
 import { useWorkoutSetupViewModel } from '../hooks/useWorkoutSetupViewModel';
 
-// VIEW: choose the workout, check the weather, pick a place on the 3D map or a suggested route, start.
+// VIEW: choose the workout, check the weather, pick a route (see it on the map), start.
 export function WorkoutSetupScreen({ navigation }: RootScreenProps<'WorkoutSetup'>) {
   const { colors } = useTheme();
   // replace: when the workout ends, Back goes to Home, not to this screen
-  const vm = useWorkoutSetupViewModel((type, routeId) =>
-    // A suggested route wins over a picked place: only one line to follow
-    navigation.replace('LiveTracking', { type, routeId, destination: routeId ? undefined : picker.destination }),
-  );
-  const picker = usePlacePickerViewModel(vm.type);
+  const vm = useWorkoutSetupViewModel((type, routeId) => navigation.replace('LiveTracking', { type, routeId }));
 
   return (
     <ScrollView className="flex-1 bg-page" contentContainerClassName="gap-4 p-5 pb-10">
@@ -39,27 +33,6 @@ export function WorkoutSetupScreen({ navigation }: RootScreenProps<'WorkoutSetup
         ) : (
           <ForecastRow hours={vm.forecast} />
         )}
-      </Card>
-
-      <Card title="Where to? (optional)">
-        <PlacePicker
-          query={picker.query}
-          onQuery={picker.setQuery}
-          results={picker.results}
-          searching={picker.searching}
-          searchError={picker.searchError}
-          onChoose={picker.choose}
-          me={picker.me}
-          locating={picker.locating}
-          locationError={picker.locationError}
-          onLocate={picker.locate}
-          place={picker.place}
-          route={picker.route}
-          routeInfo={picker.routeInfo}
-          focus={picker.focus}
-          onPick={picker.pick}
-          onClear={picker.clear}
-        />
       </Card>
 
       <Card title="Suggested routes">
