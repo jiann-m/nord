@@ -1,18 +1,34 @@
 import { useEffect, useState } from 'react';
+import * as Crypto from 'expo-crypto';
 import { useProfile } from '@/context/profile';
 import { useWorkouts } from '@/context/workouts';
-import type { Weather } from '@/data/workouts';
+import type { Weather, WorkoutType } from '@/data/workouts';
 import { currentStreak, todaySteps, weekDistanceKm } from '@/services/activity';
 import { formatDate, formatDistance, formatDuration } from '@/services/format';
-import { WEATHER_ICONS, getWeather, greeting, weatherAdvice } from '../api';
+import {
+  WEATHER_ICONS, buildManualWorkout, dateText, getWeather, greeting, hasErrors, validateManualWorkout, weatherAdvice,
+} from '../api';
 
-// VIEW-MODEL: greeting, streak, goal progress, weather (with its own loading / error) and the last workout.
+const NO_ERRORS = { distance: '', minutes: '', date: '' };
+
+// VIEW-MODEL: greeting, streak, goal progress, weather (with its own loading / error), the last workout
+// and the form to log a workout without GPS.
 export function useHomeViewModel() {
   const { profile, goals } = useProfile();
-  const { workouts, loading: workoutsLoading } = useWorkouts();
+  const { workouts, loading: workoutsLoading, addWorkout } = useWorkouts();
   const [weather, setWeather] = useState<Weather | null>(null);
   const [weatherLoading, setWeatherLoading] = useState(true);
   const [weatherError, setWeatherError] = useState('');
+  // The log-a-workout form
+  const [formOpen, setFormOpen] = useState(false);
+  const [type, setType] = useState<WorkoutType>('running');
+  const [distance, setDistance] = useState('');
+  const [minutes, setMinutes] = useState('');
+  const [date, setDate] = useState(dateText(new Date()));
+  const [errors, setErrors] = useState(NO_ERRORS);
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState('');
+  const [savedText, setSavedText] = useState('');
 
   async function loadWeather() {
     setWeatherLoading(true);
@@ -30,6 +46,56 @@ export function useHomeViewModel() {
   useEffect(() => {
     loadWeather();
   }, []);
+
+  // Open an empty form (today's date already filled in)
+  function openForm() {
+    setType('running');
+    setDistance('');
+    setMinutes('');
+    setDate(dateText(new Date()));
+    setErrors(NO_ERRORS);
+    setSaveError('');
+    setSavedText('');
+    setFormOpen(true);
+  }
+
+  function closeForm() {
+    setFormOpen(false);
+  }
+
+  // Typing in a field hides that field's error until Save is pressed again
+  function changeDistance(text: string) {
+    setDistance(text);
+    setErrors({ ...errors, distance: '' });
+  }
+  function changeMinutes(text: string) {
+    setMinutes(text);
+    setErrors({ ...errors, minutes: '' });
+  }
+  function changeDate(text: string) {
+    setDate(text);
+    setErrors({ ...errors, date: '' });
+  }
+
+  async function saveManual() {
+    const input = { type, distance, minutes, date };
+    const next = validateManualWorkout(input, new Date());
+    setErrors(next);
+    if (hasErrors(next)) return;
+
+    setSaving(true);
+    setSaveError('');
+    try {
+      await addWorkout(buildManualWorkout(input, Crypto.randomUUID(), new Date()));
+      setFormOpen(false);
+      setSavedText('Saved. You can find it in History.');
+    } catch (error) {
+      console.warn('Could not save the workout', error);
+      setSaveError('Could not save the workout. Check your internet and try again.');
+    } finally {
+      setSaving(false);
+    }
+  }
 
   const now = new Date();
   const firstName = profile.name.split(' ')[0];
@@ -63,5 +129,8 @@ export function useHomeViewModel() {
           numbers: `${formatDistance(latest.distanceKm, profile.units)} · ${formatDuration(latest.durationSec)}`,
         }
       : null,
+    // The log-a-workout form
+    formOpen, type, distance, minutes, date, errors, saving, saveError, savedText,
+    openForm, closeForm, setType, changeDistance, changeMinutes, changeDate, saveManual,
   };
 }

@@ -13,6 +13,7 @@ type WorkoutsValue = {
   saveDraft: (note: string, keepWeather: boolean) => Promise<void>;
   discardDraft: () => void;
   updateNote: (workoutId: string, note: string) => Promise<void>;
+  addWorkout: (workout: Workout) => Promise<void>;
 };
 
 const WorkoutsContext = createContext<WorkoutsValue | null>(null);
@@ -100,8 +101,17 @@ export function WorkoutsProvider({ children }: PropsWithChildren) {
     keepOnPhone(next);
   }
 
+  // Save a workout that was not tracked (logged by hand on Home): Supabase first, then the list.
+  // The list stays newest first, because the logged workout can be from an earlier day.
+  async function addWorkout(workout: Workout) {
+    await insertWorkout(workout);
+    const next = [workout, ...workouts].sort((a, b) => b.startedAt.localeCompare(a.startedAt));
+    setWorkouts(next);
+    keepOnPhone(next);
+  }
+
   return (
-    <WorkoutsContext.Provider value={{ workouts, loading, error, reload, draft, setDraft, saveDraft, discardDraft, updateNote }}>
+    <WorkoutsContext.Provider value={{ workouts, loading, error, reload, draft, setDraft, saveDraft, discardDraft, updateNote, addWorkout }}>
       {children}
     </WorkoutsContext.Provider>
   );
