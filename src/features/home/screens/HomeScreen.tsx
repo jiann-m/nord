@@ -39,6 +39,14 @@ export function HomeScreen({ navigation }: TabScreenProps<'Home'>) {
           text={vm.weatherText}
           advice={vm.weatherAdvice}
         />
+        
+        <Card title="Suggested for you">
+          <Text className="text-muted">{vm.suggestion.basedOn}</Text>
+          <Text className="text-lg font-bold text-ink">Best workout: {vm.suggestion.workout}</Text>
+          <ProgressBar label="Active minutes" value={vm.suggestion.progress} caption={vm.suggestion.caption} />
+          <Text className="text-body">{vm.suggestion.tip}</Text>
+        </Card>
+
 
         <AppButton label="Start a workout" onPress={() => navigation.navigate('WorkoutSetup')} />
 
