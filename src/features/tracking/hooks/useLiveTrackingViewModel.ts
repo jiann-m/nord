@@ -50,6 +50,8 @@ export function useLiveTrackingViewModel(
   const [coins, setCoins] = useState<Coin[]>([]);
   const [xp, setXp] = useState(0);
   const [reward, setReward] = useState('');
+  // Which map is shown: the 3D game view (Mapbox) or the Google Map of the route
+  const [view, setView] = useState<'3d' | 'map'>('3d');
   const coinRound = useRef(0);
   const lastKm = useRef(0);
 
@@ -225,6 +227,10 @@ export function useLiveTrackingViewModel(
     Linking.openSettings();
   }
 
+  function toggleView() {
+    setView((current) => (current === '3d' ? 'map' : '3d'));
+  }
+
   function togglePause() {
     setRunning((current) => !current);
   }
@@ -280,6 +286,7 @@ export function useLiveTrackingViewModel(
     tiles,
     // Four fit over the map: speed is left out (pace says the same)
     mapTiles: tiles.filter((tile) => tile.label !== 'Speed'),
+    view, toggleView,
     togglePause, askStop, keepGoing, finish,
   };
 }
