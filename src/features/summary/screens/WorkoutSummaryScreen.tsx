@@ -10,7 +10,7 @@ import { useTheme } from '@/context/theme';
 import { SummaryTile } from '../components/SummaryTile';
 import { useWorkoutSummaryViewModel } from '../hooks/useWorkoutSummaryViewModel';
 
-// VIEW: the result of the workout that just ended, then Save or Discard.
+// VIEW: the result of the workout that just ended, then Share, Save or Discard.
 export function WorkoutSummaryScreen({ navigation }: RootScreenProps<'WorkoutSummary'>) {
   const { colors } = useTheme();
   // reset: after saving or discarding, Back cannot return to the summary
@@ -76,6 +76,9 @@ export function WorkoutSummaryScreen({ navigation }: RootScreenProps<'WorkoutSum
           />
           <Text className="self-end text-xs text-muted">{vm.noteCount}</Text>
         </Card>
+
+        {vm.shareMessage ? <Text className="text-danger">{vm.shareMessage}</Text> : null}
+        <AppButton label="Share workout" variant="ghost" onPress={vm.share} />
 
         {vm.saveError ? <Text className="text-danger">{vm.saveError}</Text> : null}
         <AppButton label={vm.saving ? 'Saving…' : 'Save workout'} onPress={vm.save} disabled={vm.saving} />
