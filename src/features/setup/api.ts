@@ -1,6 +1,9 @@
 // MODEL for Workout Setup: the hourly forecast (Open-Meteo), the suggested routes and their
-// points (Supabase), and the Google Maps link for directions to the start of a route.
+// points (Supabase), the Google Maps link for directions to the start of a route,
+// and the place picked on the 3D map (Mapbox search and street routes).
+import * as Location from 'expo-location';
 import type { RoutePoint, WorkoutType } from '@/data/workouts';
+import { fetchStreetRoute } from '@/services/places';
 import { fetchRoutePoints, fetchSuggestedRoutes, type SuggestedRoute } from '@/services/routes';
 import { getHourlyForecast, type HourForecast } from '@/services/weather';
 
@@ -29,4 +32,19 @@ export function routesFor(routes: SuggestedRoute[], type: WorkoutType) {
 export function directionsUrl(start: RoutePoint, type: WorkoutType) {
   const mode = type === 'cycling' ? 'bicycling' : 'walking';
   return `https://www.google.com/maps/dir/?api=1&destination=${start.latitude},${start.longitude}&travelmode=${mode}`;
+}
+// ---------- Pick a place on the 3D map (Mapbox) ----------
+export { placeAt, searchPlaces, validQuery, type Place } from '@/services/places';
+
+// Where the phone is now (asks for the location permission first, like Lab 07's camera)
+export async function currentPosition(): Promise<RoutePoint> {
+  const permission = await Location.requestForegroundPermissionsAsync();
+  if (!permission.granted) throw new Error('Allow the location to start from where you are.');
+  const position = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.High });
+  return { latitude: position.coords.latitude, longitude: position.coords.longitude };
+}
+
+// The street route from you to the picked place, for the preview
+export async function routeToPlace(from: RoutePoint, to: RoutePoint, type: WorkoutType) {
+  return fetchStreetRoute(from, to, type);
 }
