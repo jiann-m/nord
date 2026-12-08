@@ -1,5 +1,6 @@
 import { ActivityIndicator, ScrollView, Text, View } from 'react-native';
 import type { RootScreenProps } from '@/app/navigation/types';
+import { RouteMap } from '@/components/map/RouteMap';
 import { AppButton } from '@/components/ui/AppButton';
 import { Card } from '@/components/ui/Card';
 import { ErrorState } from '@/components/ui/States';
@@ -9,7 +10,7 @@ import { RouteOption } from '../components/RouteOption';
 import { TypePicker } from '../components/TypePicker';
 import { useWorkoutSetupViewModel } from '../hooks/useWorkoutSetupViewModel';
 
-// VIEW: choose the workout, check the weather, pick a route, start.
+// VIEW: choose the workout, check the weather, pick a route (see it on the map), start.
 export function WorkoutSetupScreen({ navigation }: RootScreenProps<'WorkoutSetup'>) {
   const { colors } = useTheme();
   // replace: when the workout ends, Back goes to Home, not to this screen
@@ -57,6 +58,25 @@ export function WorkoutSetupScreen({ navigation }: RootScreenProps<'WorkoutSetup
           ))
         )}
       </Card>
+
+      {vm.routeId ? (
+        <Card title="Route preview">
+          {vm.previewLoading ? (
+            <View className="flex-row items-center gap-3">
+              <ActivityIndicator color={colors.ink} />
+              <Text className="text-muted">Loading the route map…</Text>
+            </View>
+          ) : vm.previewError ? (
+            <ErrorState message={vm.previewError} onRetry={vm.retryPreview} />
+          ) : (
+            <>
+              <RouteMap points={vm.previewPoints} height={220} />
+              <AppButton label="Directions to the start" variant="ghost" onPress={vm.openDirections} />
+              {vm.directionsError ? <Text className="text-danger">{vm.directionsError}</Text> : null}
+            </>
+          )}
+        </Card>
+      ) : null}
 
       <AppButton label="Start workout" onPress={vm.start} />
     </ScrollView>
