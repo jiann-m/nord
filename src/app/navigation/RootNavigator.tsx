@@ -44,7 +44,8 @@ export function RootNavigator() {
       <Stack.Navigator initialRouteName="SignIn" screenOptions={{ headerRight: () => <ThemeToggle /> }}>
         <Stack.Screen name="SignIn" component={SignInScreen} options={{ headerShown: false }} />
         <Stack.Screen name="SignUp" component={SignUpScreen} options={{ title: 'Create account' }} />
-        <Stack.Screen name="ForgotPassword" component={ForgotPasswordScreen} options={{ title: 'Reset password' }} />        <Stack.Screen name="Main" component={MainTabs} options={{ headerShown: false }} />
+        <Stack.Screen name="ForgotPassword" component={ForgotPasswordScreen} options={{ title: 'Reset password' }} />        
+        <Stack.Screen name="Main" component={MainTabs} options={{ headerShown: false }} />
         <Stack.Screen name="WorkoutSetup" component={WorkoutSetupScreen} options={{ title: 'New workout' }} />
         <Stack.Screen name="LiveTracking" component={LiveTrackingScreen} options={{ headerShown: false, gestureEnabled: false }} />
         <Stack.Screen name="WorkoutSummary" component={WorkoutSummaryScreen} options={{ title: 'Summary' }} />
