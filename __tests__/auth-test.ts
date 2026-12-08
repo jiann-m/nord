@@ -1,4 +1,6 @@
-import { passwordRules, validateEmail, validateNewPassword, validatePassword } from '../src/features/auth/api';
+import {
+  passwordRules, validateCode, validateEmail, validateMatch, validateNewPassword, validatePassword,
+} from '../src/features/auth/api';
 
 // A fake for Supabase: tests do not talk to the internet (Lab 07: jest.mock)
 jest.mock('../src/lib/supabase', () => ({ supabase: {} }));
@@ -41,5 +43,30 @@ describe('passwordRules', () => {
   test('ticks only the rules the password meets', () => {
     const met = passwordRules('abc').map((rule) => rule.met);
     expect(met).toEqual([false, false, true, false, false]);
+  });
+});
+
+describe('forgot password: validateCode', () => {
+  test('accepts 6 digits', () => {
+    expect(validateCode('123456')).toBe('');
+  });
+
+  test('rejects an empty code', () => {
+    expect(validateCode('  ')).toBe('Enter the code from the email');
+  });
+
+  test('rejects a code that is too short or has letters', () => {
+    expect(validateCode('1234')).toBe('The code has 6 digits');
+    expect(validateCode('12ab56')).toBe('The code has 6 digits');
+  });
+});
+
+describe('forgot password: validateMatch', () => {
+  test('accepts the same password twice', () => {
+    expect(validateMatch('Nord2026!', 'Nord2026!')).toBe('');
+  });
+
+  test('rejects two different passwords', () => {
+    expect(validateMatch('Nord2026!', 'Nord2026?')).toBe('The passwords do not match');
   });
 });

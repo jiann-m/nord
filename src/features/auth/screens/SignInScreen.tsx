@@ -58,9 +58,14 @@ export function SignInScreen({ navigation }: RootScreenProps<'SignIn'>) {
             onChangeText={vm.setPassword}
             error={vm.passwordError}
           />
-          <Pressable onPress={() => vm.setVisible(!vm.visible)} accessibilityRole="button" className="self-start active:opacity-70">
-            <Text className="font-bold text-ink">{vm.visible ? 'Hide' : 'Show'} password</Text>
-          </Pressable>
+          <View className="flex-row justify-between">
+            <Pressable onPress={() => vm.setVisible(!vm.visible)} accessibilityRole="button" className="active:opacity-70">
+              <Text className="font-bold text-ink">{vm.visible ? 'Hide' : 'Show'} password</Text>
+            </Pressable>
+            <Pressable onPress={() => navigation.navigate('ForgotPassword')} accessibilityRole="link" className="active:opacity-70">
+              <Text className="font-bold text-ink">Forgot password?</Text>
+            </Pressable>
+          </View>
 
           <AppButton label={vm.loading ? 'Signing in…' : 'Sign in'} onPress={vm.submit} disabled={vm.loading} />
         </View>

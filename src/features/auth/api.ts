@@ -66,3 +66,41 @@ export async function signUp(name: string, email: string, password: string) {
 
   return { name: name.trim(), email: data.user?.email ?? '' };
 }
+
+
+
+// ---- Forgot password (Supabase Auth: a 6-digit code by email) ----
+
+// The code in the email has 6 digits
+export function validateCode(code: string) {
+  const text = code.trim();
+  if (!text) return 'Enter the code from the email';
+  if (text.length !== 6 || Number.isNaN(Number(text))) return 'The code has 6 digits';
+  return '';
+}
+
+// The new password typed twice must be the same
+export function validateMatch(password: string, confirm: string) {
+  if (!confirm) return 'Type the new password again';
+  if (password !== confirm) return 'The passwords do not match';
+  return '';
+}
+
+// Step 1: Supabase emails a reset code to this address
+export async function sendResetCode(email: string) {
+  const { error } = await supabase.auth.resetPasswordForEmail(email.trim().toLowerCase());
+  if (error) throw new Error(error.message);
+}
+
+// Step 2: check the code (this signs the user in), then save the new password
+export async function resetPassword(email: string, code: string, newPassword: string) {
+  const { error } = await supabase.auth.verifyOtp({
+    email: email.trim().toLowerCase(),
+    token: code.trim(),
+    type: 'recovery',
+  });
+  if (error) throw new Error(error.message);
+
+  const { error: updateError } = await supabase.auth.updateUser({ password: newPassword });
+  if (updateError) throw new Error(updateError.message);
+}
